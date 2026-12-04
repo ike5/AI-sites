@@ -1,0 +1,8 @@
+{
+ "shape": "error",
+ "error": {
+  "code": "not_found",
+  "message": "Question 'nope' does not exist.",
+  "hint": "GET https://site.example/ask lists what this site answers."
+ }
+}

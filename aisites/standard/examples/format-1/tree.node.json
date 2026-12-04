@@ -1,0 +1,20 @@
+{
+ "question": "genres",
+ "shape": "tree",
+ "tree": "genres",
+ "nodes": [
+  {
+   "id": "action",
+   "label": "Action",
+   "children": [
+    {
+     "id": "racing",
+     "label": "Racing"
+    }
+   ]
+  }
+ ],
+ "as_of": "2026-11-16T18:00:00Z",
+ "updated": "2026-11-16T18:00:00Z",
+ "tag": "9d471f25d9e05b00b190"
+}

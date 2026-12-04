@@ -1,0 +1,94 @@
+{
+ "aisites": "0.1",
+ "format": 1,
+ "standard": "1.1",
+ "shape": "manifest",
+ "name": "Lincoln Elementary School",
+ "description": "Hours, closures and notices for Lincoln Elementary.",
+ "timezone": "America/Los_Angeles",
+ "language": "en",
+ "ask": [
+  {
+   "id": "hours",
+   "kind": "Hours",
+   "does": "Open or closed on a date, with the reason and when that next changes",
+   "url": "https://site.example/ask/hours",
+   "takes": [
+    "date",
+    "key"
+   ],
+   "try": [
+    "https://site.example/ask/hours?date=tomorrow"
+   ]
+  },
+  {
+   "id": "notices",
+   "kind": "Notice",
+   "does": "Announcements in force now",
+   "url": "https://site.example/ask/notices",
+   "takes": [
+    "q",
+    "key"
+   ]
+  },
+  {
+   "id": "places",
+   "kind": "Place",
+   "does": "Locations, with their hours today",
+   "url": "https://site.example/ask/places",
+   "takes": [
+    "q",
+    "key"
+   ]
+  },
+  {
+   "id": "events",
+   "kind": "Event",
+   "does": "School calendar.",
+   "url": "https://site.example/ask/events",
+   "takes": [
+    "q",
+    "key"
+   ]
+  },
+  {
+   "id": "pages",
+   "kind": "Page",
+   "does": "Pages of text such as policies, by title",
+   "url": "https://site.example/ask/pages",
+   "takes": [
+    "q",
+    "key"
+   ]
+  },
+  {
+   "id": "attendance",
+   "does": "Records in attendance",
+   "url": "https://site.example/ask/attendance",
+   "takes": [
+    "q",
+    "key"
+   ],
+   "needs": "a key from the site owner"
+  }
+ ],
+ "how": [
+  "1 Follow links: open a question's url. It answers, or lists options as links to open.",
+  "2 Fill in: add what it takes, e.g. ?q=words. Fields of its records filter too, e.g. ?city=Madrid.",
+  "3 Combine: /ask/a,b or POST /ask asks several at once; unless=<tag> answers only if changed; links=0, format=table and max=<bytes> trim an answer."
+ ],
+ "more": {
+  "find": "https://site.example/find?q=",
+  "map": "https://site.example/map",
+  "changes": "https://site.example/changes",
+  "history": "https://site.example/history",
+  "crawl": "https://site.example/crawl"
+ },
+ "use": {
+  "search": true,
+  "training": true
+ },
+ "public_key": "QmzmOXBTTUJlt5206NBv5mkkSkwGQeEEPN7y3ttyY4g=",
+ "first_published": "2026-11-16T18:00:00Z",
+ "as_of": "2026-11-16T18:00:00Z"
+}

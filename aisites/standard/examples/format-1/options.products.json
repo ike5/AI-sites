@@ -1,0 +1,18 @@
+{
+ "question": "products",
+ "shape": "options",
+ "choose": "key",
+ "total": 2,
+ "as_of": "2026-11-16T18:00:00Z",
+ "options": [
+  {
+   "label": "Ibuprofeno 200 mg, 20 comprimidos",
+   "key": "ibuprofen-200"
+  },
+  {
+   "label": "Spray nasal salino 100 ml",
+   "key": "saline-spray"
+  }
+ ],
+ "tag": "e825a4a8cd085bf0dc7e"
+}

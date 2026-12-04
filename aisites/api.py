@@ -9,13 +9,13 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
-from . import crawl, ops, questions, reading, schema, timeview
+from . import conformance, crawl, ops, questions, reading, schema, timeview
 from .errors import SiteError
 from .reading import tag_of
 from .site import Site, VERSION
 
 RESERVED = {"limit", "cursor", "fields", "sort", "format", "q", "with"}
-VARIANTS = ("/ask", "/find", "/changes", "/history", "/actions", "/bookable", "/forms", "/identity")
+VARIANTS = ("/ask", "/find", "/changes", "/history", "/actions", "/bookable", "/forms", "/identity", "/standard")
 
 
 def create_app(site: Site) -> FastAPI:
@@ -102,6 +102,15 @@ def create_app(site: Site) -> FastAPI:
         owner = is_owner(request)
         return reply(request, questions.front(site, owner, base(request)), owner, site.config.get("name", "Site"))
 
+    @app.get("/standard")
+    @app.get("/standard/")
+    def standard_index(request: Request):
+        return reply(request, conformance.index(f"{base(request)}/standard"), False, "Standard")
+
+    @app.get("/standard/{path:path}")
+    def standard_file(request: Request, path: str):
+        return reply(request, conformance.load(path), False, path)
+
     @app.get("/map")
     def site_map(request: Request):
         owner = is_owner(request)
@@ -136,7 +145,7 @@ def create_app(site: Site) -> FastAPI:
                 [f.name for f in sdef.fields if owner or f.policy != "private"]
             out = reading.table(out, sdef, own, [f for f in fields or [] if "." in f])
         out["schema"] = f"{prefix(request)}/collections/{name}/schema"
-        return reply(request, out, owner, name)
+        return reply(request, questions.mark(site, out), owner, name)
 
     @app.get("/collections/{name}/schema")
     def collection_schema(request: Request, name: str):
@@ -153,7 +162,7 @@ def create_app(site: Site) -> FastAPI:
         out = site.read_record(name, key, owner, request.query_params.get("with"))
         if site.readable(name, owner).public:
             out["history"] = f"{prefix(request)}/collections/{name}/{key}/history"
-        return reply(request, out, owner, f"{name} / {key}")
+        return reply(request, questions.mark(site, out), owner, f"{name} / {key}")
 
     @app.get("/collections/{name}/{key}/history")
     def record_history(request: Request, name: str, key: str):
@@ -170,7 +179,7 @@ def create_app(site: Site) -> FastAPI:
         if sdef.type != "tree":
             raise SiteError("wrong_structure", f"'{name}' is a collection; read it at /collections/{name}.")
         q = request.query_params
-        return reply(request, site.read_tree(name, q.get("node"), q.get("depth")), owner, name)
+        return reply(request, questions.mark(site, site.read_tree(name, q.get("node"), q.get("depth"))), owner, name)
 
     @app.get("/find")
     def find(request: Request):
@@ -182,13 +191,13 @@ def create_app(site: Site) -> FastAPI:
     def hours_all(request: Request):
         owner = is_owner(request)
         date = request.query_params.get("date")
-        return reply(request, site.hours(date, None, owner), owner, "Opening hours")
+        return reply(request, questions.mark(site, site.hours(date, None, owner)), owner, "Opening hours")
 
     @app.get("/hours/{key}")
     def hours_one(request: Request, key: str):
         owner = is_owner(request)
         date = request.query_params.get("date")
-        return reply(request, site.hours(date, key, owner), owner, "Opening hours")
+        return reply(request, questions.mark(site, site.hours(date, key, owner)), owner, "Opening hours")
 
     @app.get("/changes")
     def changes(request: Request):

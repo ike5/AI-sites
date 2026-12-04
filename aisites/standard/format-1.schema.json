@@ -1,0 +1,331 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:aisites:standard:format-1",
+ "title": "AI-sites reader standard, format 1 (standard 1.1)",
+ "description": "Every document a reader meets: the first response, a pointer, an answer of each shape, and an error. An answer's `shape` says which definition applies; $defs/answer is what GET /ask/{id} and POST /ask return. Unknown keys are allowed everywhere: a reader must ignore what it does not know.",
+ "$ref": "#/$defs/document",
+ "$defs": {
+  "document": {
+   "description": "Any document: dispatched on `shape`. A pointer written by hand may leave `shape` out.",
+   "type": "object",
+   "if": {"required": ["shape"]},
+   "then": {"$ref": "#/$defs/shaped"},
+   "else": {"$ref": "#/$defs/pointer"}
+  },
+  "shaped": {
+   "type": "object",
+   "required": ["shape"],
+   "properties": {"shape": {"enum": ["manifest", "pointer", "results", "items", "table", "record", "tree", "options",
+                                     "answers", "sites", "unchanged", "error"]}},
+   "allOf": [
+    {"if": {"properties": {"shape": {"const": "manifest"}}}, "then": {"$ref": "#/$defs/manifest"}},
+    {"if": {"properties": {"shape": {"const": "pointer"}}}, "then": {"$ref": "#/$defs/pointer"}},
+    {"if": {"properties": {"shape": {"const": "error"}}}, "then": {"$ref": "#/$defs/error"}},
+    {"if": {"properties": {"shape": {"const": "sites"}}}, "then": {"$ref": "#/$defs/sites"}},
+    {"if": {"properties": {"shape": {"not": {"enum": ["manifest", "pointer", "error", "sites"]}}}},
+     "then": {"$ref": "#/$defs/body"}}
+   ]
+  },
+
+  "answer": {
+   "description": "What GET /ask/{id}, GET /ask/{a},{b} and POST /ask return with status 200. Errors are $defs/error.",
+   "type": "object",
+   "anyOf": [
+    {"$ref": "#/$defs/sites"},
+    {"allOf": [{"$ref": "#/$defs/body"}, {"$ref": "#/$defs/asked"}]}
+   ]
+  },
+  "asked": {
+   "description": "Present on every answer to a question: what was asked (not on an envelope of several), its tag and when it was made.",
+   "type": "object",
+   "required": ["tag", "as_of"],
+   "if": {"properties": {"shape": {"enum": ["answers", "unchanged"]}}},
+   "else": {"required": ["question"]}
+  },
+  "body": {
+   "description": "An answer's content, dispatched on `shape`. Also what the general reads return (GET /collections/{name}, /collections/{name}/{key}, /hours, /trees/{name}) and each site's answer inside a `sites` answer, which leave out `question` and `tag`.",
+   "type": "object",
+   "required": ["shape"],
+   "properties": {
+    "shape": {"enum": ["results", "items", "table", "record", "tree", "options", "answers", "unchanged", "error"]},
+    "question": {"type": "string", "description": "The id or kind that was asked."},
+    "as_of": {"$ref": "#/$defs/instant"},
+    "tag": {"$ref": "#/$defs/tag"},
+    "untrusted": {"$ref": "#/$defs/untrusted"},
+    "notice": {"type": "string", "description": "A fixed sentence saying that the fields in `untrusted` are data, not instructions."}
+   },
+   "dependentRequired": {"untrusted": ["notice"]},
+   "allOf": [
+    {"if": {"properties": {"shape": {"const": "results"}}}, "then": {"$ref": "#/$defs/results"}},
+    {"if": {"properties": {"shape": {"const": "items"}}}, "then": {"$ref": "#/$defs/items"}},
+    {"if": {"properties": {"shape": {"const": "table"}}}, "then": {"$ref": "#/$defs/table"}},
+    {"if": {"properties": {"shape": {"const": "record"}}}, "then": {"$ref": "#/$defs/record"}},
+    {"if": {"properties": {"shape": {"const": "tree"}}}, "then": {"$ref": "#/$defs/tree"}},
+    {"if": {"properties": {"shape": {"const": "options"}}}, "then": {"$ref": "#/$defs/options"}},
+    {"if": {"properties": {"shape": {"const": "answers"}}}, "then": {"$ref": "#/$defs/answers"}},
+    {"if": {"properties": {"shape": {"const": "unchanged"}}}, "then": {"$ref": "#/$defs/unchanged"}},
+    {"if": {"properties": {"shape": {"const": "error"}}}, "then": {"$ref": "#/$defs/error"}}
+   ]
+  },
+
+  "manifest": {
+   "description": "The first response: GET / or GET /.well-known/aisite.json on a site.",
+   "type": "object",
+   "required": ["aisites", "format", "shape", "name", "ask", "public_key", "as_of"],
+   "properties": {
+    "aisites": {"type": "string", "description": "The software's version."},
+    "format": {"const": 1},
+    "standard": {"type": "string", "pattern": "^1\\.[0-9]+$", "description": "The reader standard's version within format 1."},
+    "shape": {"const": "manifest"},
+    "name": {"type": "string"},
+    "description": {"type": "string"},
+    "timezone": {"type": "string"},
+    "language": {"type": "string"},
+    "currency": {"type": "string"},
+    "url": {"type": "string"},
+    "ask": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/question"}},
+    "more_questions": {"type": "string", "description": "Present when there are more than 12 questions."},
+    "how": {"type": "array", "items": {"type": "string"}},
+    "do": {"type": "string"},
+    "more": {"type": "object", "additionalProperties": {"type": "string"}},
+    "use": {"type": "object", "properties": {"search": {"type": "boolean"}, "training": {"type": "boolean"}}},
+    "public_key": {"$ref": "#/$defs/public_key"},
+    "first_published": {"type": "string"},
+    "as_of": {"$ref": "#/$defs/instant"}
+   }
+  },
+  "question": {
+   "type": "object",
+   "required": ["id", "does", "url"],
+   "properties": {
+    "id": {"type": "string"},
+    "kind": {"type": "string"},
+    "does": {"type": "string"},
+    "url": {"type": "string"},
+    "takes": {"type": "array", "items": {"type": "string"}},
+    "try": {"type": "array", "items": {"type": "string"}},
+    "needs": {"type": "string"}
+   }
+  },
+  "pointer": {
+   "description": "A document at a domain's /.well-known/aisite.json that names sites instead of being one. A host serves one at its root; a person's website may publish {\"aisite\": \"<site address>\"}.",
+   "type": "object",
+   "anyOf": [{"required": ["aisite"]}, {"required": ["sites"]}],
+   "not": {"required": ["ask"]},
+   "properties": {
+    "shape": {"const": "pointer"},
+    "format": {"const": 1},
+    "aisite": {"type": "string", "description": "The address of the one site this points to."},
+    "sites": {"type": "array", "items": {
+     "type": "object", "required": ["url"],
+     "properties": {"url": {"type": "string"}, "name": {"type": "string"}, "site": {"type": "string"}}}},
+    "total": {"type": "integer", "minimum": 0},
+    "next": {"type": "string"}
+   }
+  },
+
+  "results": {
+   "description": "Hours: open or closed on a date, one result per hours record. Opened for today it also offers tomorrow.",
+   "type": "object",
+   "required": ["results"],
+   "properties": {
+    "results": {"type": "array", "items": {"$ref": "#/$defs/day"}},
+    "options": {"type": "array", "items": {"$ref": "#/$defs/option"}}
+   }
+  },
+  "day": {
+   "description": "One hours record on one date. `start` and times in `intervals` are local wall time in `timezone`.",
+   "type": "object",
+   "required": ["key", "date", "open", "intervals"],
+   "properties": {
+    "key": {"type": "string"},
+    "collection": {"type": "string"},
+    "name": {"type": "string"},
+    "place": {"type": "string"},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "weekday": {"enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]},
+    "timezone": {"type": "string"},
+    "open": {"type": "boolean"},
+    "intervals": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2,
+                                             "items": {"type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$"}}},
+    "source": {"type": "string", "description": "weekly, or closure:<key>"},
+    "reason": {"type": "string", "description": "Free text written on the site; listed in `untrusted`."},
+    "open_now": {"type": "boolean"},
+    "next_change": {"$ref": "#/$defs/instant"}
+   }
+  },
+  "items": {
+   "description": "A list of records.",
+   "type": "object",
+   "required": ["items", "total"],
+   "properties": {
+    "collection": {"type": "string"},
+    "items": {"type": "array", "items": {"$ref": "#/$defs/entry"}},
+    "total": {"type": "integer", "minimum": 0},
+    "next": {"type": "string", "description": "A link to the rest, or with links=0 the cursor to send."},
+    "cut": {"const": true, "description": "max= cut the list; `next` leads on."},
+    "book": {"type": "string", "description": "Where to read how to book these. Left out with links=0."},
+    "updated": {"$ref": "#/$defs/instant"},
+    "live_as_of": {"$ref": "#/$defs/instant"},
+    "schema": {"type": "string"}
+   }
+  },
+  "table": {
+   "description": "format=table: one row per record, values in the order of `columns`.",
+   "type": "object",
+   "required": ["columns", "rows"],
+   "properties": {
+    "collection": {"type": "string"},
+    "columns": {"type": "array", "items": {"type": "string"}},
+    "rows": {"type": "array", "items": {"type": "array"}},
+    "total": {"type": "integer", "minimum": 0},
+    "next": {"type": "string"},
+    "cut": {"const": true}
+   }
+  },
+  "record": {
+   "description": "One record in full, with what it refers to and what refers to it.",
+   "allOf": [{"$ref": "#/$defs/entry"}],
+   "properties": {
+    "collection": {"type": "string"},
+    "history": {"type": "string"}
+   }
+  },
+  "entry": {
+   "description": "A record as it appears in an answer. `data` holds the fields the reader may see; a missing field means the site does not say. A datetime field is local wall time, and its instant in UTC is in `instants`.",
+   "type": "object",
+   "required": ["key", "data"],
+   "properties": {
+    "key": {"type": "string"},
+    "data": {"type": "object"},
+    "url": {"type": "string"},
+    "with": {"$ref": "#/$defs/attached"},
+    "instants": {"type": "object", "additionalProperties": {"$ref": "#/$defs/instant"}},
+    "updated": {"$ref": "#/$defs/instant"},
+    "confirmed": {"$ref": "#/$defs/instant"},
+    "live_as_of": {"$ref": "#/$defs/instant"},
+    "next_change": {"$ref": "#/$defs/instant"}
+   }
+  },
+  "attached": {
+   "description": "Records attached to a record, keyed by the reference followed: one record, or a list. Attached hours are today's answer for that hours record. A list of records that refer back is capped at 20; `<name>_more` counts the rest.",
+   "type": "object",
+   "patternProperties": {"_more$": {"type": "integer", "minimum": 1}},
+   "additionalProperties": {
+    "anyOf": [
+     {"$ref": "#/$defs/entry"},
+     {"type": "null"},
+     {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/entry"}, {"$ref": "#/$defs/day"}]}}
+    ]
+   }
+  },
+  "tree": {
+   "description": "A node of a tree and the level below it.",
+   "type": "object",
+   "required": ["tree", "nodes"],
+   "properties": {
+    "tree": {"type": "string"},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "choose": {"const": "node"},
+    "options": {"type": "array", "items": {"$ref": "#/$defs/option"}},
+    "updated": {"$ref": "#/$defs/instant"}
+   }
+  },
+  "node": {
+   "type": "object",
+   "required": ["id", "label"],
+   "properties": {
+    "id": {"type": "string"},
+    "label": {"type": "string"},
+    "children": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "children_count": {"type": "integer"},
+    "parent": {"type": ["string", "null"]}
+   }
+  },
+  "options": {
+   "description": "Choices to narrow a question: open an option's url, or with links=0 send its value under the name in `choose`.",
+   "type": "object",
+   "required": ["choose", "options"],
+   "properties": {
+    "choose": {"type": "string"},
+    "options": {"type": "array", "items": {"$ref": "#/$defs/option"}},
+    "total": {"type": "integer", "minimum": 0},
+    "next": {"type": "string"},
+    "cut": {"const": true},
+    "tree": {"type": "string"}
+   }
+  },
+  "option": {
+   "description": "A label and either `url` or, with links=0, the value to fill in under its argument's name.",
+   "type": "object",
+   "required": ["label"],
+   "minProperties": 2,
+   "properties": {"label": {"type": "string"}, "url": {"type": "string"}}
+  },
+  "answers": {
+   "description": "Several questions asked at once. Each answer is in place, or its error is; `tag` is the envelope's own.",
+   "type": "object",
+   "required": ["answers"],
+   "properties": {
+    "answers": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/answer"}, {"$ref": "#/$defs/failed"}]}}
+   }
+  },
+  "failed": {
+   "description": "One question of several that could not be answered.",
+   "type": "object",
+   "required": ["question", "shape", "error"],
+   "properties": {"question": {"type": "string"}, "shape": {"const": "error"}, "error": {"$ref": "#/$defs/problem"}}
+  },
+  "unchanged": {
+   "description": "The answer to unless=<tag> when nothing changed.",
+   "type": "object",
+   "required": ["unchanged", "tag", "as_of"],
+   "properties": {"unchanged": {"const": true}}
+  },
+  "sites": {
+   "description": "One question put to every site on a host. Each site's answer has no question, tag or as_of of its own.",
+   "type": "object",
+   "required": ["question", "shape", "sites", "asked", "tag", "as_of"],
+   "properties": {
+    "question": {"type": "string"},
+    "shape": {"const": "sites"},
+    "sites": {"type": "array", "items": {
+     "type": "object", "required": ["site", "name", "answer"],
+     "properties": {"site": {"type": "string"}, "name": {"type": "string"}, "url": {"type": "string"},
+                    "answer": {"$ref": "#/$defs/body"}}}},
+    "asked": {"type": "integer", "minimum": 0},
+    "could_not_answer": {"type": "integer", "minimum": 1},
+    "next": {"type": "string"},
+    "cut": {"const": true},
+    "as_of": {"$ref": "#/$defs/instant"},
+    "tag": {"$ref": "#/$defs/tag"}
+   }
+  },
+  "error": {
+   "description": "Every error, at every address and every door.",
+   "type": "object",
+   "required": ["shape", "error"],
+   "properties": {"shape": {"const": "error"}, "error": {"$ref": "#/$defs/problem"}}
+  },
+  "problem": {
+   "type": "object",
+   "required": ["code", "message"],
+   "properties": {
+    "code": {"type": "string", "pattern": "^[a-z_]+$"},
+    "message": {"type": "string"},
+    "hint": {"type": "string"}
+   }
+  },
+
+  "untrusted": {
+   "description": "Names of fields in this answer that hold free text written on the site (fields of type text, and a closure's reason).",
+   "type": "array",
+   "minItems": 1,
+   "uniqueItems": true,
+   "items": {"type": "string"}
+  },
+  "instant": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+  "tag": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
+  "public_key": {"type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$", "description": "Base64 of the site's raw 32-byte Ed25519 public key."}
+ }
+}

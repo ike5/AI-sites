@@ -149,14 +149,14 @@ said at that point. Verifying the history is described in the README.
 | Site | Way | Requests | Bytes |
 |---|---|---|---|
 | School | The crawl feed | 1 | 3,744 |
-| | The map, then each collection | 6 | 5,083 |
-| | Following question links | 6 | 3,726 |
+| | The map, then each collection | 6 | 5,302 |
+| | Following question links | 6 | 4,047 |
 | Pharmacy | The crawl feed | 1 | 4,600 |
-| | The map, then each collection | 5 | 5,595 |
-| | Following question links | 12 | 9,538 |
+| | The map, then each collection | 5 | 5,659 |
+| | Following question links | 12 | 9,824 |
 | Game catalogue | The crawl feed | 1 | 9,098 |
-| | The map, then each collection | 4 | 9,412 |
-| | Following question links | 26 | 19,228 |
+| | The map, then each collection | 4 | 9,459 |
+| | Following question links | 26 | 19,738 |
 
 Checking again when nothing changed is one request of 340 bytes.
 
@@ -168,9 +168,11 @@ Checking again when nothing changed is one request of 340 bytes.
 - `use` is a request. It binds only crawlers that choose to honour it.
 - The crawler names written into `robots.txt` go out of date and need maintaining (`aisites/crawl.py`).
 - Finding a site nobody has linked to or listed is outside this: something has to know the address, or the
-  host it is on.
+  host it is on. A person's own website can point to its site (see
+  [Finding a site](standard.md#finding-a-site)).
 - Telling a search engine the moment something changes (a ping) is not built. A crawler asks with `since=`.
 - The feed is built by scanning records in memory. That suits small sites, not tens of thousands of records.
 - A host's directory, `robots.txt` and sitemap exist on a hosted service (a folder set up with
   `aisites host init`). A site on its own domain has its own.
-- The hosted service's account pages for owners are HTML. They are not site content and carry no site data.
+- The hosted service's account pages for owners are HTML. They are not site content and carry no site data,
+  only a `<link rel="aisite">` to the host's pointer.

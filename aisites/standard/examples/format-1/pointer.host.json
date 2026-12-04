@@ -1,0 +1,25 @@
+{
+ "aisites": "0.1",
+ "format": 1,
+ "shape": "pointer",
+ "name": "Example Host",
+ "sites": [
+  {
+   "site": "games",
+   "name": "Northwind Games",
+   "url": "https://host.example/s/games/"
+  },
+  {
+   "site": "pharmacy",
+   "name": "Greenleaf Pharmacy",
+   "url": "https://host.example/s/pharmacy/"
+  },
+  {
+   "site": "school",
+   "name": "Lincoln Elementary School",
+   "url": "https://host.example/s/school/"
+  }
+ ],
+ "total": 3,
+ "how": "This address is not a site itself. Each url is one; its first response is at <url>.well-known/aisite.json."
+}

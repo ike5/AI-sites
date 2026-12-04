@@ -1,0 +1,120 @@
+{
+ "about": "Ed25519 (RFC 8032) over canonical(body); see canonical.json. Keys and signatures are base64 (standard alphabet, padded) of the raw bytes. A private key here is its 32-byte seed. These keys are public test values: never use them for anything else.",
+ "keys": {
+  "site": {
+   "private": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+   "public": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+  },
+  "contact": {
+   "private": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
+   "public": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc="
+  }
+ },
+ "signatures": [
+  {
+   "name": "history head (GET /history/head: checkpoint)",
+   "signer": "site",
+   "body": {
+    "seq": 12,
+    "hash": "sha256:abababababababababababababababababababababababababababababababab",
+    "time": "2026-11-16T18:00:00Z",
+    "key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+   },
+   "canonical": "{\"hash\":\"sha256:abababababababababababababababababababababababababababababababab\",\"key\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"seq\":12,\"time\":\"2026-11-16T18:00:00Z\"}",
+   "signature": "KMpD+XCbAqbU/bWh+5mgDKRHwdqGnWVSgex6eZ+RqEDlIefB0fes9bUdLOThhzx7TPnWV3LMDSlZ07es3JoJBg==",
+   "valid": true
+  },
+  {
+   "name": "aisites.contact_request",
+   "signer": "contact",
+   "body": {
+    "type": "aisites.contact_request",
+    "site": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "public_key": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+    "name": "Ana Ruiz",
+    "purpose": "Booking question",
+    "time": "2026-11-16T10:00:00Z"
+   },
+   "canonical": "{\"name\":\"Ana Ruiz\",\"public_key\":\"Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=\",\"purpose\":\"Booking question\",\"site\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"time\":\"2026-11-16T10:00:00Z\",\"type\":\"aisites.contact_request\"}",
+   "signature": "3fkfh8qG50yEpNeP4hSfnBraEICmYNva5ITeVKeWhVQ/F3xqqD7ImwRrvRQ320TE5mA5Fv7KLQcnTI8oRkSgBw==",
+   "valid": true
+  },
+  {
+   "name": "aisites.permission",
+   "signer": "contact",
+   "body": {
+    "type": "aisites.permission",
+    "site": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "contact": "ct_4e796c48104fa658",
+    "expires": "2026-11-16T11:00:00Z",
+    "nonce": "q8Jm2pVb7kXc4Ra9TzLw1n",
+    "may": [
+     {
+      "target": "orders",
+      "ops": [
+       "list",
+       "get"
+      ]
+     }
+    ]
+   },
+   "canonical": "{\"contact\":\"ct_4e796c48104fa658\",\"expires\":\"2026-11-16T11:00:00Z\",\"may\":[{\"ops\":[\"list\",\"get\"],\"target\":\"orders\"}],\"nonce\":\"q8Jm2pVb7kXc4Ra9TzLw1n\",\"site\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"type\":\"aisites.permission\"}",
+   "signature": "qedy6gMwKrGIRqIXPMYe+3o21kOj9+0+lpKeWn50uj7xGwCpqw2nc5xEt25pXLfwXeaDhZeW9A3WUZwzvVU9CQ==",
+   "valid": true
+  },
+  {
+   "name": "aisites.new_key",
+   "signer": "contact",
+   "body": {
+    "type": "aisites.new_key",
+    "site": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "contact": "ct_4e796c48104fa658",
+    "public_key": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+    "email": "ana@example.org",
+    "time": "2026-11-16T10:00:00Z"
+   },
+   "canonical": "{\"contact\":\"ct_4e796c48104fa658\",\"email\":\"ana@example.org\",\"public_key\":\"Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=\",\"site\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"time\":\"2026-11-16T10:00:00Z\",\"type\":\"aisites.new_key\"}",
+   "signature": "cKR6FxsXwMgNZTngJs4/IeEQIeQIrvLYJF9NxiNw6gi9abyj7kb6yyBS7SgXrhTDzszK321sPI+H8p6IWXjfDQ==",
+   "valid": true
+  },
+  {
+   "name": "a changed body does not verify",
+   "signer": "site",
+   "body": {
+    "seq": 13,
+    "hash": "sha256:abababababababababababababababababababababababababababababababab",
+    "time": "2026-11-16T18:00:00Z",
+    "key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+   },
+   "canonical": "{\"hash\":\"sha256:abababababababababababababababababababababababababababababababab\",\"key\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"seq\":13,\"time\":\"2026-11-16T18:00:00Z\"}",
+   "signature": "KMpD+XCbAqbU/bWh+5mgDKRHwdqGnWVSgex6eZ+RqEDlIefB0fes9bUdLOThhzx7TPnWV3LMDSlZ07es3JoJBg==",
+   "valid": false
+  }
+ ],
+ "commitments": [
+  {
+   "salt": "00112233445566778899aabbccddeeff",
+   "field": "price",
+   "value": "549.00",
+   "canonical": "[\"00112233445566778899aabbccddeeff\",\"price\",\"549.00\"]",
+   "commitment": "sha256:1a35242ceaffe96e712c4d8b9ae324155481e423ae11298ff924a16528dd9b1c"
+  }
+ ],
+ "entries": [
+  {
+   "about": "hash = sha256 of canonical(the entry's seq, time, op, path, commit, detail, prev)",
+   "entry": {
+    "seq": 2,
+    "time": "2026-11-16T18:00:00Z",
+    "op": "set",
+    "path": "collections/products/BIKE-1",
+    "commit": {
+     "price": "sha256:1a35242ceaffe96e712c4d8b9ae324155481e423ae11298ff924a16528dd9b1c"
+    },
+    "detail": {},
+    "prev": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "hash": "sha256:bcf8cddc3d60176dd2971bbbc33d8e5bd90ad6049445306f97e63e948c385b36"
+  }
+ ]
+}

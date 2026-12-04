@@ -87,7 +87,7 @@ def test_lean_forms_work_across_a_host(street):
 
     tag = full.json()["tag"]
     same = http.get(f"/ask/Offer?q=ibuprofen&unless={tag}").json()
-    assert same == {"question": "Offer", "unchanged": True, "tag": tag, "as_of": same["as_of"]}
+    assert same == {"question": "Offer", "shape": "unchanged", "unchanged": True, "tag": tag, "as_of": same["as_of"]}
     assert http.get("/ask/Offer?q=ibuprofen", headers={"If-None-Match": full.headers["etag"]}).status_code in (200, 304)
 
     cut = http.get("/ask/Hours?date=tomorrow&max=400").json()

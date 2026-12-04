@@ -85,7 +85,8 @@ def test_the_first_response_is_a_short_list_of_questions(chemist):
 
 def test_the_first_response_stays_small(tmp_path, clock):
     """A budget: what every visiting assistant must load before it can ask anything."""
-    for name, module, most in (("school", school, 1500), ("pharmacy", pharmacy, 1500), ("games", game_catalogue, 1300)):
+    # Standard 1.1 added about 100 bytes to each: `shape`, `standard` and the site's `public_key`.
+    for name, module, most in (("school", school, 1600), ("pharmacy", pharmacy, 1600), ("games", game_catalogue, 1400)):
         site, _ = module.build(tmp_path / name, clock)
         size = len(client(site).get("/").content)
         assert size <= most, f"{name}: the first response is {size} bytes, over its budget of {most}"
@@ -278,7 +279,8 @@ def test_unless_answers_only_when_something_changed(chemist, clock):
     site, _, http = chemist
     first = http.get("/ask/stock?q=ibuprofen").json()
     same = http.get(f"/ask/stock?q=ibuprofen&unless={first['tag']}")
-    assert same.json() == {"question": "stock", "unchanged": True, "tag": first["tag"], "as_of": same.json()["as_of"]}
+    assert same.json() == {"question": "stock", "shape": "unchanged", "unchanged": True, "tag": first["tag"],
+                           "as_of": same.json()["as_of"]}
     assert len(same.content) < 120
 
     site["stock"].change("ibuprofen-200@norte", stock=31)

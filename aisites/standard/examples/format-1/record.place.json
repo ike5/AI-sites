@@ -1,0 +1,81 @@
+{
+ "question": "places",
+ "shape": "record",
+ "key": "norte",
+ "data": {
+  "id": "norte",
+  "name": "Greenleaf Norte",
+  "address": "Av. de Burgos 80",
+  "city": "Madrid",
+  "country": "ES"
+ },
+ "with": {
+  "hours": [
+   {
+    "key": "norte",
+    "date": "2026-11-16",
+    "timezone": "Europe/Madrid",
+    "open": true,
+    "intervals": [
+     [
+      "09:30",
+      "14:00"
+     ],
+     [
+      "17:00",
+      "20:30"
+     ]
+    ],
+    "open_now": true,
+    "next_change": "2026-11-16T19:30:00Z"
+   }
+  ],
+  "stock": [
+   {
+    "key": "ibuprofen-200@norte",
+    "data": {
+     "id": "ibuprofen-200@norte",
+     "product": "ibuprofen-200",
+     "place": "norte",
+     "stock": 32
+    },
+    "with": {
+     "product": {
+      "key": "ibuprofen-200",
+      "data": {
+       "sku": "ibuprofen-200",
+       "name": "Ibuprofeno 200 mg, 20 comprimidos",
+       "price": "3.45",
+       "price_currency": "EUR"
+      }
+     }
+    }
+   },
+   {
+    "key": "saline-spray@norte",
+    "data": {
+     "id": "saline-spray@norte",
+     "product": "saline-spray",
+     "place": "norte",
+     "stock": 5
+    },
+    "with": {
+     "product": {
+      "key": "saline-spray",
+      "data": {
+       "sku": "saline-spray",
+       "name": "Spray nasal salino 100 ml",
+       "price": "6.90",
+       "price_currency": "EUR"
+      }
+     }
+    }
+   }
+  ]
+ },
+ "collection": "places",
+ "as_of": "2026-11-16T18:00:00Z",
+ "updated": "2026-11-16T18:00:00Z",
+ "live_as_of": "2026-11-16T18:00:00Z",
+ "tag": "f983912f59bcada7e6f0"
+}

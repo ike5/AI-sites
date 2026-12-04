@@ -151,7 +151,10 @@ def _page(platform: Platform, title: str, body: str, status: int = 200, script: 
     return HTMLResponse(
         "<!doctype html><html><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-        f"<title>{escape(title)}</title><style>{STYLE}{FORM_STYLE}</style></head><body><main>"
+        f"<title>{escape(title)}</title>"
+        # Where an assistant finds this host's sites from a page meant for people: see discovery.py.
+        f"<link rel='aisite' href='{escape(platform.config['public_url'] + '/', quote=True)}'>"
+        f"<style>{STYLE}{FORM_STYLE}</style></head><body><main>"
         f"<h1>{escape(title)}</h1><p class='note'>{escape(platform.config['name'])}</p>{body}</main>"
         + (f"<script nonce='{nonce}'>{PASSKEY_JS}</script>" if script else "") + "</body></html>",
         status_code=status, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
@@ -271,6 +274,12 @@ def create_platform_app(platform: Platform, host: Any = None) -> FastAPI:
         return PlainTextResponse("\n".join(lines) + "\n", media_type="text/markdown; charset=utf-8")
 
     if host is not None:
+        @app.get("/.well-known/aisite.json")
+        def site_pointer(request: Request):
+            # The root of a host is not a site; this says where its sites are, for a reader that tried here.
+            out = host.pointer(full(request), request.query_params.get("cursor"))
+            return JSONResponse(out, headers={"ETag": tag_of(out), "Cache-Control": "no-cache"})
+
         @app.get("/.well-known/aisites.json")
         def site_directory(request: Request):
             out = host_ask.directory(host, request.query_params.get("cursor"), full(request))

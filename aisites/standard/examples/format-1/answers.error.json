@@ -1,0 +1,68 @@
+{
+ "shape": "answers",
+ "answers": [
+  {
+   "question": "hours",
+   "shape": "results",
+   "results": [
+    {
+     "key": "office",
+     "collection": "hours",
+     "name": "Front office",
+     "place": "main",
+     "date": "2026-11-16",
+     "weekday": "mon",
+     "timezone": "America/Los_Angeles",
+     "open": true,
+     "intervals": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "source": "weekly",
+     "open_now": true,
+     "next_change": "2026-11-17T00:30:00Z"
+    },
+    {
+     "key": "school",
+     "collection": "hours",
+     "name": "School day",
+     "place": "main",
+     "date": "2026-11-16",
+     "weekday": "mon",
+     "timezone": "America/Los_Angeles",
+     "open": true,
+     "intervals": [
+      [
+       "08:00",
+       "15:00"
+      ]
+     ],
+     "source": "weekly",
+     "open_now": true,
+     "next_change": "2026-11-16T23:00:00Z"
+    }
+   ],
+   "as_of": "2026-11-16T18:00:00Z",
+   "options": [
+    {
+     "label": "tomorrow",
+     "date": "tomorrow"
+    }
+   ],
+   "tag": "8ddd94baac82d7a52609"
+  },
+  {
+   "question": "nope",
+   "shape": "error",
+   "error": {
+    "code": "not_found",
+    "message": "Question 'nope' does not exist.",
+    "hint": "GET https://site.example/ask lists what this site answers."
+   }
+  }
+ ],
+ "as_of": "2026-11-16T18:00:00Z",
+ "tag": "dc7421325190cc49e6fb"
+}

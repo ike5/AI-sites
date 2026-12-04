@@ -1,0 +1,25 @@
+{
+ "question": "events",
+ "shape": "items",
+ "collection": "events",
+ "items": [
+  {
+   "key": "assembly",
+   "data": {
+    "id": "assembly",
+    "title": "Morning assembly",
+    "start": "2026-11-18T08:15:00",
+    "end": "2026-11-18T08:45:00",
+    "where": "Hall"
+   },
+   "updated": "2026-11-16T18:00:00Z",
+   "instants": {
+    "start": "2026-11-18T16:15:00Z",
+    "end": "2026-11-18T16:45:00Z"
+   }
+  }
+ ],
+ "total": 1,
+ "as_of": "2026-11-16T18:00:00Z",
+ "tag": "47c3f2c9ab529c86ea9e"
+}

@@ -1,0 +1,8 @@
+{
+ "shape": "error",
+ "error": {
+  "code": "bad_date",
+  "message": "'someday' is not a date.",
+  "hint": "Use YYYY-MM-DD, 'today' or 'tomorrow'."
+ }
+}

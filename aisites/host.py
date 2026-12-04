@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .api import create_app
+from .discovery import WELL_KNOWN, pointer
+from .errors import SiteError
 from .site import Site, VERSION
 
 SITE_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
@@ -71,6 +73,37 @@ class Host:
         except (ValueError, OSError):
             return None
 
+    def listed(self) -> list:
+        """(name, site) for every site here that its owner lets be listed and that is not suspended."""
+        platform = self.platform
+        out = []
+        for name in self.names():
+            if platform is not None and platform.is_suspended(name):
+                continue
+            app = self.app_for(name)
+            if app is not None and app.state.site.config.get("listed", True) is not False:
+                out.append((name, app.state.site))
+        return out
+
+    def pointer(self, base: str, cursor: Any = None) -> dict:
+        """The host's own /.well-known/aisite.json: not a site, but where its sites are."""
+        platform = self.platform
+        return pointer([(name, site.config.get("name"), f"{base}/s/{name}/") for name, site in self.listed()],
+                       base, cursor, platform.config["name"] if platform is not None else None)
+
+    async def _pointer(self, scope: dict, send: Any, root: str) -> None:
+        from urllib.parse import parse_qs
+        head = dict(scope.get("headers") or [])
+        base = f"{scope.get('scheme', 'http')}://{head.get(b'host', b'localhost').decode()}{root}".rstrip("/")
+        cursor = parse_qs(scope.get("query_string", b"").decode()).get("cursor", [None])[0]
+        try:
+            status, out = 200, self.pointer(base, cursor)
+        except SiteError as e:  # a bad cursor
+            status, out = e.status, e.as_dict()
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"application/json"), (b"cache-control", b"no-cache")]})
+        await send({"type": "http.response.body", "body": json.dumps(out).encode()})
+
     async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
         if scope["type"] == "lifespan":
             while True:
@@ -96,8 +129,10 @@ class Host:
         platform = self.platform
         if name is None and platform is not None:
             return await self._platform_app(scope, receive, send)
+        if name is None and path[len(root):] == WELL_KNOWN:
+            return await self._pointer(scope, send, root)
         if name and platform is not None and platform.is_suspended(name):
-            body = json.dumps({"error": {"code": "suspended",
+            body = json.dumps({"shape": "error", "error": {"code": "suspended",
                                          "message": "This site has been suspended by its host."}}).encode()
             await send({"type": "http.response.start", "status": 403,
                         "headers": [(b"content-type", b"application/json")]})
@@ -105,9 +140,9 @@ class Host:
             return
         app = self.app_for(name) if name else None
         if app is None:
-            body = json.dumps({"error": {
+            body = json.dumps({"shape": "error", "error": {
                 "code": "not_found", "message": "No site here.",
-                "hint": "This server hosts several sites; each lives at /s/<name>/."},
+                "hint": f"This server hosts several sites; each lives at /s/<name>/. {WELL_KNOWN} lists them."},
                 "aisites": VERSION}).encode()
             await send({"type": "http.response.start", "status": 404,
                         "headers": [(b"content-type", b"application/json")]})

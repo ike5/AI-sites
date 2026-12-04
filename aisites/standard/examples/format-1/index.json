@@ -1,0 +1,180 @@
+{
+ "recorded_from": "AI-sites examples (school with notices, events and an invite-only list; pharmacy; restaurant; game catalogue) at a fixed clock, 2026-11-16T18:00:00Z, by tools/standard_examples.py",
+ "entries": [
+  {
+   "name": "manifest",
+   "request": "GET /.well-known/aisite.json",
+   "status": 200,
+   "shape": "manifest",
+   "body": "manifest.json"
+  },
+  {
+   "name": "hours.today",
+   "request": "GET /ask/hours",
+   "status": 200,
+   "shape": "results",
+   "body": "hours.today.json"
+  },
+  {
+   "name": "hours.closure",
+   "request": "GET /ask/hours?date=2026-11-19&links=0",
+   "status": 200,
+   "shape": "results",
+   "body": "hours.closure.json"
+  },
+  {
+   "name": "items.notices",
+   "request": "GET /ask/notices?links=0",
+   "status": 200,
+   "shape": "items",
+   "body": "items.notices.json"
+  },
+  {
+   "name": "items.events",
+   "request": "GET /ask/events?links=0",
+   "status": 200,
+   "shape": "items",
+   "body": "items.events.json"
+  },
+  {
+   "name": "items.tables",
+   "request": "GET /ask/tables?start.lt=2026-11-17&links=0",
+   "status": 200,
+   "shape": "items",
+   "body": "items.tables.json"
+  },
+  {
+   "name": "items.tables.links",
+   "request": "GET /ask/tables?start.lt=2026-11-16T19:00",
+   "status": 200,
+   "shape": "items",
+   "body": "items.tables.links.json"
+  },
+  {
+   "name": "items.stock",
+   "request": "GET /ask/stock?q=ibuprofen&links=0",
+   "status": 200,
+   "shape": "items",
+   "body": "items.stock.json"
+  },
+  {
+   "name": "table.stock",
+   "request": "GET /ask/stock?q=ibuprofen&format=table&links=0",
+   "status": 200,
+   "shape": "table",
+   "body": "table.stock.json"
+  },
+  {
+   "name": "record.page",
+   "request": "GET /ask/pages?links=0",
+   "status": 200,
+   "shape": "record",
+   "body": "record.page.json"
+  },
+  {
+   "name": "record.place",
+   "request": "GET /ask/places?key=norte&links=0",
+   "status": 200,
+   "shape": "record",
+   "body": "record.place.json"
+  },
+  {
+   "name": "options.products",
+   "request": "GET /ask/products?links=0",
+   "status": 200,
+   "shape": "options",
+   "body": "options.products.json"
+  },
+  {
+   "name": "options.stock.links",
+   "request": "GET /ask/stock",
+   "status": 200,
+   "shape": "options",
+   "body": "options.stock.links.json"
+  },
+  {
+   "name": "options.tree",
+   "request": "GET /ask/genres?links=0",
+   "status": 200,
+   "shape": "options",
+   "body": "options.tree.json"
+  },
+  {
+   "name": "tree.node",
+   "request": "GET /ask/genres?node=action&links=0",
+   "status": 200,
+   "shape": "tree",
+   "body": "tree.node.json"
+  },
+  {
+   "name": "answers",
+   "request": "GET /ask/hours,notices?date=tomorrow&links=0",
+   "status": 200,
+   "shape": "answers",
+   "body": "answers.json"
+  },
+  {
+   "name": "answers.error",
+   "request": "GET /ask/hours,nope?links=0",
+   "status": 200,
+   "shape": "answers",
+   "body": "answers.error.json"
+  },
+  {
+   "name": "error.not_found",
+   "request": "GET /ask/nope",
+   "status": 404,
+   "shape": "error",
+   "body": "error.not_found.json"
+  },
+  {
+   "name": "error.needs_key",
+   "request": "GET /ask/attendance",
+   "status": 401,
+   "shape": "error",
+   "body": "error.needs_key.json"
+  },
+  {
+   "name": "error.bad_date",
+   "request": "GET /ask/hours?date=someday",
+   "status": 400,
+   "shape": "error",
+   "body": "error.bad_date.json"
+  },
+  {
+   "name": "unchanged",
+   "request": "GET /ask/notices?links=0&unless=c26c64c07bcfa0e2ab48",
+   "status": 200,
+   "shape": "unchanged",
+   "body": "unchanged.json"
+  },
+  {
+   "name": "answers.unchanged",
+   "request": "GET /ask/hours,notices?date=tomorrow&links=0&unless=ba449bd9638abe870d87",
+   "status": 200,
+   "shape": "unchanged",
+   "body": "answers.unchanged.json"
+  },
+  {
+   "name": "pointer.host",
+   "request": "GET /.well-known/aisite.json",
+   "status": 200,
+   "shape": "pointer",
+   "body": "pointer.host.json"
+  },
+  {
+   "name": "sites",
+   "request": "GET /ask/Offer?q=ibuprofen&links=0",
+   "status": 200,
+   "shape": "sites",
+   "body": "sites.json"
+  },
+  {
+   "name": "options.sites",
+   "request": "GET /ask/Offer?links=0",
+   "status": 200,
+   "shape": "options",
+   "body": "options.sites.json"
+  }
+ ]
+}

@@ -43,7 +43,8 @@ other SMTP provider gives you.
 | `--smtp-sender ADDRESS` | The sender address. Required with `--smtp-host` |
 | `--smtp-tls` | `starttls` (default), `ssl` or `none` |
 
-`aisites serve --sites` also takes `--host` and `--port`, as for any served site.
+`aisites serve --sites` also takes `--host`, `--port` and `--access-log`, as for any served site. See
+[What a host keeps about readers](#what-a-host-keeps-about-readers).
 
 The mail password is never written to a settings file. It is read from the `AISITES_SMTP_PASSWORD` environment
 variable, or from a file named `smtp.password` in the sites folder.
@@ -96,6 +97,13 @@ The host's directory (`GET /.well-known/aisites.json`), `robots.txt` and sitemap
 A site is left out if it is suspended, or its owner set `listed=false` or `search=false`. Each site's wishes
 about training and search are written into the host's `robots.txt` by path (`/s/<name>/`). The details are in
 [`crawling.md`](crawling.md).
+
+A site's first response is under its prefix, `/s/<name>/.well-known/aisite.json`, not at the root of the
+host. A reader that tries the root's `/.well-known/aisite.json` gets a pointer instead: the sites not suspended
+and not set to `listed=false`, each with its address, and `aisite` when there is only one. A plain multi-site
+server without `host init` serves the same pointer. The account pages carry `<link rel="aisite">` to the host.
+A site owner can point their own website at their site with a one-line pointer file or a link in its pages,
+and print the site's address as a QR code. See [Finding a site](standard.md#finding-a-site).
 
 ## Passkeys
 
@@ -237,6 +245,7 @@ The host serves these at its root, beside the sites at `/s/<name>/`.
 | `GET /ask/{Kind}` | One question on every site the host serves, such as `GET /ask/Offer?q=ibuprofen`; see [One question across every site](#one-question-across-every-site) |
 | `GET /find?q=` | A few matching records from each site |
 | `GET /.well-known/aisites.json` | The directory of the sites that may be found; see [Being found](#being-found) |
+| `GET /.well-known/aisite.json` | A pointer to the sites under `/s/<name>/`, for a reader that tried the root; see [Being found](#being-found) |
 | `GET /robots.txt`, `GET /sitemap.xml` | For crawlers, covering every site on the host |
 | `GET /account` | For people: sign in; then list your sites, create one, issue a new owner key for a site, issue or revoke account keys, disconnect connected assistants, add or remove passkeys, sign out |
 | `POST /signup` | For an AI: starts sign-up with `{"email": "..."}`. The answer has `ticket`, `claim`, `expires`, `confirm_at`, `collect_at`, `tell_the_person`, and `next` |
@@ -315,6 +324,21 @@ Files in the sites folder:
 - **Browser session.** A session lasts 30 days. Its cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS.
   It is limited to the `/account` path, so it is never sent to the sites the host serves. Every form on the
   account page carries a per-session token.
+
+## What a host keeps about readers
+
+A visiting assistant asks its question in the address: `GET /s/farmacia/ask/stock?q=insulin` says that someone
+was looking for insulin at that pharmacy. Whatever the server logs, the operator can read.
+
+- **Request log.** By default `aisites serve` writes one line per request with the method, the path and the
+  status, such as `INFO:     - - "GET /s/farmacia/ask/stock HTTP/1.1" 200 OK`. The query string and the
+  caller's network address are left out. The path still names the site and the question, and a record's key when one is read by
+  address (`/collections/stock/ibuprofen-200@norte`).
+- `--access-log full` writes uvicorn's own line, with the caller's address and the whole query string. Use it
+  only for debugging, and delete what it wrote. `--access-log off` writes no request lines at all.
+- **Quotas.** Changing actions count callers without a key by a hash of their network address; the address
+  itself is not stored. The change stream counts open streams per address in memory only. Reads are not counted.
+- A proxy in front of the server (nginx, a CDN) keeps its own logs. Configure it the same way.
 
 ## Limits
 

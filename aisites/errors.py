@@ -13,7 +13,8 @@ class SiteError(Exception):
         err = {"code": self.code, "message": self.message}
         if self.hint:
             err["hint"] = self.hint
-        return {"error": err}
+        # `shape` names the kind of answer, the same discriminator every read answer carries.
+        return {"shape": "error", "error": err}
 
 
 def not_found(what: str, hint: str = "") -> SiteError:

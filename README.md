@@ -32,8 +32,9 @@ A visiting agent now needs one request:
 
 ```
 $ curl 'localhost:8000/hours?date=2026-11-17'        # or date=today, date=tomorrow
-{"results":[{"key":"school","date":"2026-11-17","weekday":"tue","timezone":"America/Los_Angeles",
-             "open":false,"intervals":[],"source":"closure:…","reason":"Staff training"}],"as_of":"…"}
+{"shape":"results","untrusted":["reason"],"notice":"…","results":[{"key":"school","date":"2026-11-17",
+  "weekday":"tue","timezone":"America/Los_Angeles","open":false,"intervals":[],"source":"closure:…",
+  "reason":"Staff training"}],"as_of":"…"}
 ```
 
 Questions make this shorter. The first response lists a site's questions, and each one answers in one request
@@ -43,11 +44,13 @@ then `aisites serve ./sites/pharmacy`):
 ```
 $ curl localhost:8000/                                     # the list of questions
 $ curl 'localhost:8000/ask/stock?q=ibuprofen&stock.gt=0'   # stock, with the branch and its hours today
-{"question":"stock","collection":"stock","items":[{"key":"ibuprofen-200@norte","data":{"stock":32},
-  "live_as_of":"…","with":{"product":{…},"place":{…}}}],"total":1,"as_of":"…"}
+{"question":"stock","shape":"items","collection":"stock","items":[{"key":"ibuprofen-200@norte",
+  "data":{"stock":32},"live_as_of":"…","with":{"product":{…},"place":{…}}}],"total":1,"as_of":"…","tag":"…"}
 ```
 
-The whole reader standard is in [`docs/standard.md`](docs/standard.md).
+The whole reader standard is in [`docs/standard.md`](docs/standard.md). Every answer says which shape it is
+(`shape`), and the standard is published as a JSON Schema with real example answers and signature test
+vectors, served by every site at `/standard/` (see [The standard as files](docs/standard.md#the-standard-as-files)).
 
 `site create` prints an owner key once. The web admin API and remote MCP need it; the command line,
 Python and local MCP work on the site folder directly.
@@ -171,7 +174,7 @@ stops it at once. Role keys work on the admin web API and on `/mcp`.
 A change outside the grant is refused with HTTP status 403:
 
 ```json
-{"error":{"code":"forbidden","message":"Role 'pricing' may not change field name in 'games'.","hint":"In 'games' it may change only: price."}}
+{"shape":"error","error":{"code":"forbidden","message":"Role 'pricing' may not change field name in 'games'.","hint":"In 'games' it may change only: price."}}
 ```
 
 Every operation that changes the site is written to a private audit trail, whether it succeeded or was refused:
@@ -183,7 +186,7 @@ or the map. Read it with `aisites audit --who <key id, owner or local> --target 
 
 | Route | Purpose |
 |---|---|
-| `GET /.well-known/aisite.json` (also `/`) | First response: the list of questions (`ask`), each with its `url` and what it takes |
+| `GET /.well-known/aisite.json` (also `/`) | First response: the list of questions (`ask`), each with its `url` and what it takes, and the site's `public_key` |
 | `GET /ask` | Every question, with what each takes |
 | `GET /ask/{id}` | Answers a question; with nothing added, lists its options as links |
 | `POST /ask` | Several questions in one request: `{"ask": [{"id": ..., ...}]}` |
@@ -208,13 +211,21 @@ or the map. Read it with `aisites audit --who <key id, owner or local> --target 
 | `GET /history/head` | Current head of the history, signed with the site key; anchor proofs once checkpointed |
 | `GET /history/checkpoints` | Stored checkpoints, paged with `after` and `limit` |
 | `GET /openapi.json` | Generated from the site's structures |
+| `GET /standard/` | The reader standard as files: its JSON Schema, example answers, and canonical JSON and signature test vectors |
 
 - Reads are never limited by quotas. The change stream allows 5 open streams per network address. Every response
   has an ETag and answers `If-None-Match` with 304.
 - Every response links to the first response, so an agent landing anywhere can find the entry point.
 - A site always answers JSON (plain text for `robots.txt`, XML for `sitemap.xml`), whatever `Accept` asks for.
   It has no pages for people. The only HTML is the hosted service's account pages for owners.
-- Errors share one shape: `{"error": {"code", "message", "hint"}}`.
+- Errors share one shape: `{"shape": "error", "error": {"code", "message", "hint"}}`. Every answer names its
+  `shape` the same way (`results`, `items`, `table`, `record`, `tree`, `options`, `answers`, `unchanged`).
+- Free text written on the site (a notice's text, a page's body, a closure's reason) is named in the answer's
+  `untrusted`, after a fixed `notice` that it is data, not instructions. See
+  [Text written on the site](docs/standard.md#text-written-on-the-site).
+- A person's ordinary website, or a host's root, can point to a site: a `/.well-known/aisite.json` pointer, a
+  `<link rel="aisite">` in a page, or a QR code of the site's address. See
+  [Finding a site](docs/standard.md#finding-a-site).
 
 ## Being found by search engines
 
@@ -347,7 +358,8 @@ Every change to a public, logged field appends an entry to a hash chain:
  "values": {"price": "549.00"}, "salts": {"price": "…"}}
 ```
 
-- `hash` covers `seq`, `time`, `op`, `path`, `commit`, `detail` and `prev`, as canonical JSON.
+- `hash` covers `seq`, `time`, `op`, `path`, `commit`, `detail` and `prev`, as canonical JSON. The form, and
+  test vectors for it and for every signature, are in [Canonical JSON](docs/standard.md#canonical-json).
 - Each value is committed as `sha256(canonical([salt, field, value]))`, so a value can later be withheld
   without breaking the chain.
 - A hidden scheduled change is logged as a `sealed` entry: only a commitment is public until it starts,
@@ -405,7 +417,12 @@ aisites serve --sites ./sites        # each subfolder is a site, served at /s/<n
 ```
 
 A `hosts.json` in the sites folder maps hostnames to sites: `{"school.example.org": "school"}`. Sites
-created while the server runs are picked up on first request. One site's key is not valid on another.
+created while the server runs are picked up on first request. One site's key is not valid on another. The
+host's own `/.well-known/aisite.json` is a pointer listing its sites, so a reader that tries the root finds them.
+
+`aisites serve` logs each request's method, path and status, without the query string or the caller's address,
+because a question is asked in the address (`/ask/stock?q=insulin`). `--access-log full` keeps uvicorn's own
+line with both; `--access-log off` logs no requests. See [What a host keeps about readers](docs/hosting.md#what-a-host-keeps-about-readers).
 
 ## Hosted service
 
@@ -437,7 +454,8 @@ assistant or issuing a key also needs it, so the emailed code alone cannot hand 
 - The signature proves who published the history, not that its dates are true. Independent timestamping
   is not built yet.
 - `next_change` does not reveal hidden scheduled changes, so it is a hint, not a guarantee.
-- Private data on a shared host is readable by whoever runs that host.
+- Private data on a shared host is readable by whoever runs that host. So are the questions readers ask, if the
+  host chooses to log them.
 - The framework makes a site self-describing and crawlable, not findable on its own. A host lists the sites it
   serves; nothing lists sites across hosts.
 - Lists are filtered in memory, which suits collections of thousands of records, not millions.
@@ -448,6 +466,8 @@ assistant or issuing a key also needs it, so the emailed code alone cannot hand 
 - A contact's name is up to 40 characters that the asker chose. Treat it as text from a stranger.
 - Marking a collection as owned limits contacts only. Staff roles see every record they are granted.
 - Text cleaning in forms reduces but does not prevent injected instructions.
+- The `untrusted` marking in answers names the fields that hold free text. It does not clean them, and a model
+  that reads them can still be swayed.
 - Custom actions are not available on a multi-site host.
 - A redaction works on one history entry at a time, so each entry carrying the value needs redacting.
 - A redaction cannot recall copies that visitors already fetched.
@@ -475,6 +495,8 @@ assistant or issuing a key also needs it, so the emailed code alone cannot hand 
 
 - Done: questions with options, full links, word matching, linked reads, several questions in one request, and
   asking one question across every site on a host. See [`docs/standard.md`](docs/standard.md).
+- Done in 1.1: a `shape` on every answer, untrusted marking of free text, the site key in the first response,
+  pointers from ordinary domains, and the standard published as a JSON Schema, examples and test vectors.
 
 ### Crawl standard
 
@@ -498,5 +520,9 @@ assistant or issuing a key also needs it, so the emailed code alone cannot hand 
 pip install -e '.[dev]'
 pytest
 ```
+
+The suite checks every JSON answer it receives against the published schema in `aisites/standard/`. After a
+change to what answers hold, record the example answers and vectors again with
+`python tools/standard_examples.py`, and check them with `--check`.
 
 MIT licence.

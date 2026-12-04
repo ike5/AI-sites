@@ -71,7 +71,9 @@ counts the person, not the token.
 The first response links to it (`more.identity`) when contacts are on.
 
 A signature is Ed25519 over the JSON of the signed object with keys sorted, no spaces, UTF-8, and is sent as
-base64. Keys are base64 of the raw 32 bytes. `site` is the site's own public key, from `GET /identity`.
+base64. Keys are base64 of the raw 32 bytes. `site` is the site's own public key, from `GET /identity` or the
+first response's `public_key`. The exact form is in [Canonical JSON](standard.md#canonical-json), and
+`/standard/vectors/signing.json` has a signed example of each statement below, with its keys, to test against.
 
 ### 1. Ask to be known
 

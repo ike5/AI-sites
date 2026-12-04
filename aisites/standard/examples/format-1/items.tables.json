@@ -1,0 +1,108 @@
+{
+ "question": "tables",
+ "shape": "items",
+ "collection": "tables",
+ "items": [
+  {
+   "key": "2026-11-16-1800-2",
+   "data": {
+    "id": "2026-11-16-1800-2",
+    "name": "Table for 2, 18:00",
+    "start": "2026-11-16T18:00:00",
+    "place": "main",
+    "capacity": 4,
+    "remaining": 4,
+    "seats": 2,
+    "deposit": "10.00"
+   },
+   "instants": {
+    "start": "2026-11-17T02:00:00Z"
+   }
+  },
+  {
+   "key": "2026-11-16-1800-4",
+   "data": {
+    "id": "2026-11-16-1800-4",
+    "name": "Table for 4, 18:00",
+    "start": "2026-11-16T18:00:00",
+    "place": "main",
+    "capacity": 3,
+    "remaining": 3,
+    "seats": 4,
+    "deposit": "10.00"
+   },
+   "instants": {
+    "start": "2026-11-17T02:00:00Z"
+   }
+  },
+  {
+   "key": "2026-11-16-1930-2",
+   "data": {
+    "id": "2026-11-16-1930-2",
+    "name": "Table for 2, 19:30",
+    "start": "2026-11-16T19:30:00",
+    "place": "main",
+    "capacity": 4,
+    "remaining": 4,
+    "seats": 2,
+    "deposit": "10.00"
+   },
+   "instants": {
+    "start": "2026-11-17T03:30:00Z"
+   }
+  },
+  {
+   "key": "2026-11-16-1930-4",
+   "data": {
+    "id": "2026-11-16-1930-4",
+    "name": "Table for 4, 19:30",
+    "start": "2026-11-16T19:30:00",
+    "place": "main",
+    "capacity": 3,
+    "remaining": 3,
+    "seats": 4,
+    "deposit": "10.00"
+   },
+   "instants": {
+    "start": "2026-11-17T03:30:00Z"
+   }
+  },
+  {
+   "key": "2026-11-16-2100-2",
+   "data": {
+    "id": "2026-11-16-2100-2",
+    "name": "Table for 2, 21:00",
+    "start": "2026-11-16T21:00:00",
+    "place": "main",
+    "capacity": 4,
+    "remaining": 4,
+    "seats": 2,
+    "deposit": "10.00"
+   },
+   "instants": {
+    "start": "2026-11-17T05:00:00Z"
+   }
+  },
+  {
+   "key": "2026-11-16-2100-4",
+   "data": {
+    "id": "2026-11-16-2100-4",
+    "name": "Table for 4, 21:00",
+    "start": "2026-11-16T21:00:00",
+    "place": "main",
+    "capacity": 3,
+    "remaining": 3,
+    "seats": 4,
+    "deposit": "10.00"
+   },
+   "instants": {
+    "start": "2026-11-17T05:00:00Z"
+   }
+  }
+ ],
+ "total": 6,
+ "as_of": "2026-11-16T18:00:00Z",
+ "updated": "2026-11-16T18:00:00Z",
+ "live_as_of": "2026-11-16T18:00:00Z",
+ "tag": "1945d6a71b3345e3199d"
+}

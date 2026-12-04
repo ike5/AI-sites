@@ -82,13 +82,14 @@ def ask(host: Any, kind: str, args: Optional[dict] = None, base: str = "") -> di
     narrowed = [k for k in args if k not in CONTROL]
     page = taking[offset:offset + MAX_SITES]
     now = platform.now_z()
-    out: dict = {"question": kind}
+    out: dict = {"question": kind, "shape": "sites"}
 
     def address(more: dict) -> str:
         return f"{base}/ask/{kind}?" + urlencode({**args, **more})
 
     if not narrowed:
         # Nothing to narrow by: say who can answer, and let the asker go to one of them.
+        out["shape"] = "options"
         out.update({"choose": "site", "total": len(taking), "options": [
             {"label": site.config.get("name") or name,
              **({"url": platform.link(f"/s/{name}/ask/{kind}")} if links else {"site": name})}
@@ -119,7 +120,7 @@ def ask(host: Any, kind: str, args: Optional[dict] = None, base: str = "") -> di
     out["as_of"] = now
     out["tag"] = reading.tag_of(out)[3:-1]
     if unless is not None and str(unless) == out["tag"]:
-        return {"question": kind, "unchanged": True, "tag": out["tag"], "as_of": now}
+        return {"question": kind, "shape": "unchanged", "unchanged": True, "tag": out["tag"], "as_of": now}
     return out
 
 

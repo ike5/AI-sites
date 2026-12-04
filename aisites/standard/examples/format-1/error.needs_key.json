@@ -1,0 +1,8 @@
+{
+ "shape": "error",
+ "error": {
+  "code": "needs_key",
+  "message": "'attendance' is invite-only.",
+  "hint": "Send the key you were given as: Authorization: Bearer <key>"
+ }
+}

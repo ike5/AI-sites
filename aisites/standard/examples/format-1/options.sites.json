@@ -1,0 +1,18 @@
+{
+ "question": "Offer",
+ "shape": "options",
+ "choose": "site",
+ "total": 2,
+ "options": [
+  {
+   "label": "Northwind Games",
+   "site": "games"
+  },
+  {
+   "label": "Greenleaf Pharmacy",
+   "site": "pharmacy"
+  }
+ ],
+ "as_of": "2026-11-16T18:00:00Z",
+ "tag": "dd473a247bc7ef2cbd20"
+}

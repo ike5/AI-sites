@@ -13,6 +13,7 @@ null. The site folder comes from -s/--site, then $AISITES_SITE, then the current
 
 import argparse
 import json
+import logging
 import os
 import sys
 from importlib import resources
@@ -405,6 +406,10 @@ def _serve(argv: list) -> int:
     p.add_argument("--sites", help="folder containing several site folders, served at /s/<name>/")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--access-log", choices=ACCESS_LOGS, default="path",
+                   help="what each request writes to the log. path (the default): method, path and status, "
+                        "without the query string or the caller's address. full: uvicorn's own line, with both. "
+                        "off: nothing")
     ns = p.parse_args(argv)
     if ns.sites:
         from .host import Host
@@ -414,8 +419,37 @@ def _serve(argv: list) -> int:
         app = create_app(Site(_site_dir(ns.site)))
     # The server must not rewrite the caller's address from forwarded headers by itself: whether to
     # believe them is the site's `trust_proxy` limit, set with `aisites set_limits trust_proxy:=true`.
-    uvicorn.run(app, host=ns.host, port=ns.port, log_level="info", proxy_headers=False)
+    uvicorn.run(app, host=ns.host, port=ns.port, log_level="info", proxy_headers=False,
+                access_log=ns.access_log != "off", log_config=log_config(ns.access_log))
     return 0
+
+
+# A question is asked in the address (/ask/stock?q=insulin), so a full access log is a record of what
+# people asked and from where. By default the log keeps only the path, which says which question was
+# opened but not what was asked, and no address.
+ACCESS_LOGS = ("path", "full", "off")
+
+
+class QuietAccess(logging.Filter):
+    """Drops the query string and the caller's address from uvicorn's access log lines."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple) and len(record.args) == 5:
+            _, method, path, version, status = record.args
+            record.args = ("-", method, str(path).split("?", 1)[0], version, status)
+        return True
+
+
+def log_config(access_log: str) -> dict:
+    """uvicorn's logging settings, with the access log trimmed unless `full` was asked for."""
+    import copy
+
+    from uvicorn.config import LOGGING_CONFIG
+    config = copy.deepcopy(LOGGING_CONFIG)
+    if access_log == "path":
+        config.setdefault("filters", {})["quiet"] = {"()": QuietAccess}
+        config["loggers"]["uvicorn.access"]["filters"] = ["quiet"]
+    return config
 
 
 if __name__ == "__main__":

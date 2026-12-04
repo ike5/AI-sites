@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 passkeys = ["webauthn>=2,<3"]
-dev = ["pytest>=8", "httpx>=0.27", "webauthn>=2,<3"]
+dev = ["pytest>=8", "httpx>=0.27", "webauthn>=2,<3", "jsonschema>=4.18"]
 
 [project.scripts]
 aisites = "aisites.cli:main"
@@ -29,7 +29,7 @@ aisites = "aisites.cli:main"
 include = ["aisites*"]
 
 [tool.setuptools.package-data]
-aisites = ["authoring.md"]
+aisites = ["authoring.md", "standard/*.json", "standard/*/*.json", "standard/*/*/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

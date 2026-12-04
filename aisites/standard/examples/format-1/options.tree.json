@@ -1,0 +1,18 @@
+{
+ "question": "genres",
+ "shape": "options",
+ "tree": "genres",
+ "as_of": "2026-11-16T18:00:00Z",
+ "choose": "node",
+ "options": [
+  {
+   "label": "Action",
+   "node": "action"
+  },
+  {
+   "label": "Strategy",
+   "node": "strategy"
+  }
+ ],
+ "tag": "0bacc7a1e1d2dd7b8d47"
+}

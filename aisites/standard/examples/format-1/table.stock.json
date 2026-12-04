@@ -1,0 +1,42 @@
+{
+ "question": "stock",
+ "shape": "table",
+ "collection": "stock",
+ "columns": [
+  "key",
+  "stock",
+  "product.name",
+  "product.price",
+  "product.price_currency",
+  "place.name",
+  "place.address",
+  "place.city"
+ ],
+ "rows": [
+  [
+   "ibuprofen-200@centro",
+   0,
+   "Ibuprofeno 200 mg, 20 comprimidos",
+   "3.45",
+   "EUR",
+   "Greenleaf Centro",
+   "Calle Mayor 12",
+   "Madrid"
+  ],
+  [
+   "ibuprofen-200@norte",
+   32,
+   "Ibuprofeno 200 mg, 20 comprimidos",
+   "3.45",
+   "EUR",
+   "Greenleaf Norte",
+   "Av. de Burgos 80",
+   "Madrid"
+  ]
+ ],
+ "updated": "2026-11-16T18:00:00Z",
+ "live_as_of": "2026-11-16T18:00:00Z",
+ "total": 2,
+ "as_of": "2026-11-16T18:00:00Z",
+ "tag": "78ef38d3830cfa29c6aa"
+}

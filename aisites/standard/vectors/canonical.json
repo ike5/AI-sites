@@ -1,0 +1,92 @@
+{
+ "about": "canonical(x) is UTF-8 JSON with object keys sorted by Unicode code point, no whitespace, non-ASCII characters written as themselves, and only \", \\ and U+0000 to U+001F escaped (\\b \\f \\n \\r \\t, else \\u00xx in lower case). Integers are written exactly. Floats are written as Python's repr; avoid them in anything hashed or signed (use decimal strings). same_as_rfc8785 says whether RFC 8785 (JCS) gives the same bytes. This file is written with \\u escapes so that invisible characters show; `canonical`, once parsed, is the exact text whose UTF-8 bytes are hashed and signed.",
+ "vectors": [
+  {
+   "name": "keys are sorted",
+   "input": {
+    "b": 1,
+    "a": "x"
+   },
+   "canonical": "{\"a\":\"x\",\"b\":1}",
+   "sha256": "sha256:cdab067e9f3beb32d1252cfd63e492592fecbf591b0d08cadb24bb17f3864246",
+   "same_as_rfc8785": true
+  },
+  {
+   "name": "nested, no spaces",
+   "input": {
+    "z": [
+     3,
+     {
+      "y": true,
+      "x": null
+     }
+    ],
+    "a": {}
+   },
+   "canonical": "{\"a\":{},\"z\":[3,{\"x\":null,\"y\":true}]}",
+   "sha256": "sha256:e590e38c2ee8caf151fb0b0f116ed226748afcdf955a414cbfa9ad126a8b1707",
+   "same_as_rfc8785": true
+  },
+  {
+   "name": "non-ASCII stays as UTF-8",
+   "input": {
+    "name": "Ana Ruiz",
+    "city": "M\u00e1laga",
+    "smile": "\ud83d\ude00"
+   },
+   "canonical": "{\"city\":\"M\u00e1laga\",\"name\":\"Ana Ruiz\",\"smile\":\"\ud83d\ude00\"}",
+   "sha256": "sha256:64034d536af360215a5d8f0e6763f79ea4183a2507efd91d8718632bca03342c",
+   "same_as_rfc8785": true
+  },
+  {
+   "name": "escapes",
+   "input": {
+    "s": "quote \" backslash \\ newline \n tab \t nul \u0000 del \u007f ls \u2028 end"
+   },
+   "canonical": "{\"s\":\"quote \\\" backslash \\\\ newline \\n tab \\t nul \\u0000 del \u007f ls \u2028 end\"}",
+   "sha256": "sha256:3b70d5054c392ad73fd1be470678b06a6717f7db31c3751baa99d2a3aeb8ff5a",
+   "same_as_rfc8785": true
+  },
+  {
+   "name": "integers",
+   "input": {
+    "int": 42,
+    "neg": -7,
+    "zero": 0
+   },
+   "canonical": "{\"int\":42,\"neg\":-7,\"zero\":0}",
+   "sha256": "sha256:38ad249c8c9020906cca92e7e4fbda9df25220ec101f2cf47890436d13ef89b7",
+   "same_as_rfc8785": true
+  },
+  {
+   "name": "keys sort by code point, not UTF-16 unit",
+   "input": {
+    "\uff21": 1,
+    "\ud83d\ude00": 2
+   },
+   "canonical": "{\"\uff21\":1,\"\ud83d\ude00\":2}",
+   "sha256": "sha256:e3207e8ca18e6d266f11ec625254ff3bd274ce9567347abb344ad45e86d622f7",
+   "same_as_rfc8785": false
+  },
+  {
+   "name": "an integer beyond 2^53 is written exactly",
+   "input": {
+    "big": 9007199254740993
+   },
+   "canonical": "{\"big\":9007199254740993}",
+   "sha256": "sha256:edc0c65e0c4510819c805b199447a62255257c93d853261e35472963b90140c3",
+   "same_as_rfc8785": false
+  },
+  {
+   "name": "a float is written as Python writes it",
+   "input": {
+    "one": 1.0,
+    "tenth": 0.1,
+    "small": 1e-07
+   },
+   "canonical": "{\"one\":1.0,\"small\":1e-07,\"tenth\":0.1}",
+   "sha256": "sha256:c40428801532eb6d9208226d4677994c2a5de15ed250e1b227db251528525733",
+   "same_as_rfc8785": false
+  }
+ ]
+}
