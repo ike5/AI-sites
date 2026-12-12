@@ -10,6 +10,7 @@ designed; if it cannot be, that gap is the thing to discuss.
 |---|---|---|---|---|
 | A parent's AI asks whether the school is open tomorrow | 1 | `Hours` + `Closure` kinds, `/hours?date=tomorrow`, site time zone | `examples/school.py` | `test_school_is_it_open_tomorrow` |
 | A street cart announces where it is for two days and a promotion day; the owner's AI updates it | 1 | `Notice` kind with `valid_until`, MCP door, site language and currency | `examples/hotdog_cart.py` | `test_hotdog_cart_notices_expire_and_owner_ai_updates` |
+| A person's AI asks for hot dog carts within 1 km; the cart moves tomorrow | Reader standard | `Place` coordinates, `near` and `within`, distance through a reference, scheduled coordinates | `examples/hotdog_cart.py` | `test_hotdog_cart_found_within_1km_of_the_person` |
 | A publisher lists prices per region and discounts two of ten titles for one day | 1 | `Product` + `Offer` kinds, `schedule` (hidden until it starts), sealed history entry, private field | `examples/game_catalogue.py` | `test_game_catalogue_regional_prices_and_one_day_discount` |
 | An agent compares prices across several sites | 1 | Kinds with shared field meanings, many sites on one server | `examples/game_catalogue.py` | `test_agent_compares_prices_across_two_sites_on_one_server` |
 | A pharmacy chain shows stock at each branch | 1 | `Place` kind, `Offer` with `place`, `capacity` field served with `live_as_of`, range filters | `examples/pharmacy.py` | `test_pharmacy_stock_per_branch` |

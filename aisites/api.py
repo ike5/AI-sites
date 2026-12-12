@@ -334,7 +334,7 @@ def openapi_doc(site: Site, owner: bool, prefix: str) -> dict:
     """An OpenAPI description generated from the structures this reader may see."""
     m = site.manifest(owner, prefix)
     page = [{"name": n, "in": "query", "schema": {"type": "string"}}
-            for n in ("limit", "cursor", "sort", "fields", "q", "with")]
+            for n in ("limit", "cursor", "sort", "fields", "q", "with", "near", "within")]
     ok = {"200": {"description": "OK"}}
     word = {"type": "string"}
     paths: dict = {

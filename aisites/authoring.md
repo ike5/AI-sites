@@ -232,6 +232,9 @@ built-in kind gives its fields the shared meaning in the feed. The rules are in
   shows again when the scheduled change ends. The capacity field that bookings draw on cannot be scheduled.
 - **Confirm.** If something is still true, `confirm` it. Visitors see when it was last confirmed.
 - **Filters.** Date and time filters accept `today` and `tomorrow`, and ranges: `start.gte=today`.
+- **Locations.** Give places `latitude` and `longitude` in decimal degrees, so visitors' AIs can search by
+  distance (`near=32.531,-117.044&within=1km`). Records that refer to a place are found through it. Latitude
+  must be from -90 to 90 and longitude from -180 to 180. To move something, `schedule` new coordinates.
 
 ## Recipes
 

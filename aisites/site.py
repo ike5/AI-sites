@@ -517,6 +517,9 @@ class Site(RedactionMixin, CheckpointMixin, AccessMixin, ActionsMixin, BookingsM
         check = kinds.VALIDATORS.get(sdef.kind or "")
         if check:
             check(clean)
+        at = reading.coordinates_of(sdef)
+        if at:
+            reading.check_coordinates(clean.get(at[0]), clean.get(at[1]))
         self._check_choices(sdef, clean)
         return clean
 
@@ -703,7 +706,15 @@ class Site(RedactionMixin, CheckpointMixin, AccessMixin, ActionsMixin, BookingsM
             return self.read_tree(name)
         now = self.now_z()
         look = reading.Reading(self, owner)
-        conds = [look.condition(sdef, k, raw) for k, raw in (where or {}).items()]
+        where = dict(where or {})
+        place = {k: where.pop(k) for k in reading.NEAR if k in where and sdef.field(k) is None}
+        point = reading.parse_near(place["near"]) if place.get("near") not in (None, "") else None
+        if point is None and place.get("within") not in (None, ""):
+            raise SiteError("bad_filter", "within needs near: the point to measure from.",
+                            "Example: near=32.532,-117.037&within=1km")
+        reach = reading.parse_within(place["within"]) if point and place.get("within") not in (None, "") else None
+        locator = reading.Locator(look, sdef, place.get("near.via") or None) if point else None
+        conds = [look.condition(sdef, k, raw) for k, raw in where.items()]
         wanted = reading.words(q) if q else []
         if q and not wanted:
             raise SiteError("bad_filter", "q needs at least one word to look for.")
@@ -714,16 +725,31 @@ class Site(RedactionMixin, CheckpointMixin, AccessMixin, ActionsMixin, BookingsM
                     raise SiteError("bad_fields", f"'{fname}' is not a field of '{name}'.",
                                     "Fields: " + ", ".join(self._visible_names(sdef, owner)) + ".")
         sort_field, descending = None, False
-        if sort:
+        by_distance = point is not None and sort in (None, "", "distance")
+        if sort == "distance" and point is None:
+            raise SiteError("bad_sort", "sort=distance needs near: the point to measure from.",
+                            "Example: near=32.532,-117.037&sort=distance")
+        if sort and not by_distance:
             descending = sort.startswith("-")
             sort_field = sdef.field(sort.lstrip("-"))
             if sort_field is None or (sort_field.policy == "private" and not owner):
                 raise SiteError("bad_sort", f"'{sort}' is not a field of '{name}'.")
         items = []
+        unplaced = 0
         for view in self._views(sdef, owner, now).values():
             tz = schema.record_zone(sdef, view["data"], self.tz)
             if all(look.test(c, view, tz) for c in conds) and (not wanted or look.says(sdef, view, wanted)):
+                if locator is not None:
+                    metres = locator.distance(view, point)
+                    if metres is None:
+                        unplaced += 1
+                        continue
+                    if reach is not None and metres > reach:
+                        continue
+                    view["distance_m"] = int(round(metres, -1))
                 items.append((view, tz))
+        if by_distance:
+            items.sort(key=lambda pair: (pair[0]["distance_m"], pair[0]["key"]))
         if sort_field is not None:
             def sort_key(pair):
                 v = schema.comparable(sort_field, pair[0]["data"].get(sort_field.name), pair[1])
@@ -742,6 +768,9 @@ class Site(RedactionMixin, CheckpointMixin, AccessMixin, ActionsMixin, BookingsM
             if fields:
                 view["data"] = {k: v for k, v in view["data"].items() if k in fields}
         out = {"collection": name, "items": page, "total": len(items), "as_of": now}
+        if unplaced:
+            # Left out because there is nowhere to measure to: the list may be missing them.
+            out["no_location"] = unplaced
         if offset + limit < len(items):
             out["next"] = str(offset + limit)
         return out

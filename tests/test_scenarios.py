@@ -96,6 +96,68 @@ def test_hotdog_cart_notices_expire_and_owner_ai_updates(tmp_path, clock):
     assert is_error and "title" in problem["error"]["message"], "mistakes come back with what to fix"
 
 
+def test_hotdog_cart_found_within_1km_of_the_person(tmp_path, clock):
+    site, key = hotdog_cart.build(tmp_path / "cart", clock)
+    http = client(site)
+    agent = Agent(http)
+    first = agent.get("/")
+    assert "near" in first, "the first response says how to search by distance"
+    business = next(a for a in first["ask"] if a.get("kind") == "Business")
+    assert {"near", "within"} <= set(business["takes"])
+    menu = next(a for a in first["ask"] if a.get("kind") == "Product")
+    assert "near" not in menu["takes"], "only offered where there is a location to measure to"
+
+    # "Hot dog carts within 1 km of where I am": the person's AI knows where they are.
+    here = "32.531,-117.044"
+    found = agent.get("/ask/business", q="hot dog", near=here, within="1km")
+    assert [i["key"] for i in found["items"]] == ["carrito"]
+    assert found["items"][0]["distance_m"] == 240, "measured to the place the business refers to"
+    assert agent.get("/ask/business", q="hot dog", near="32.560,-117.044", within="1km")["items"] == []
+
+    # Records with no place are left out of a distance search, and counted so the list is known to be partial.
+    notices = agent.get("/ask/notices", near=here)
+    assert [n["key"] for n in notices["items"]] == ["ubicacion"] and notices["no_location"] == 1
+
+    # Nearest first, and the distance survives a compact table.
+    site["places"].add(id="rio", name="Plaza Río", city="Tijuana", country="MX", latitude=32.5268, longitude=-117.0180)
+    places = agent.get("/collections/places", near=here, format="table", fields="name")
+    assert places["columns"] == ["key", "name", "distance_m"]
+    assert [r[0] for r in places["rows"]] == ["quinta-cabrillo", "rio"] and places["rows"][1][2] > 2000
+    assert [r["key"] for r in agent.get("/collections/places", near=here, sort="-name")["items"]] == \
+        ["rio", "quinta-cabrillo"], "another sort still works with near: Plaza Río before Esquina"
+
+    # The owner's AI moves the cart for tomorrow; the search follows the schedule without anyone else acting.
+    is_error, _ = mcp_call(site, "schedule", {"target": "places", "key": "quinta-cabrillo",
+                                              "set": {"latitude": 32.5270, "longitude": -117.0185},
+                                              "on": "tomorrow"})
+    assert not is_error
+    assert agent.get("/ask/business", q="hot dog", near=here, within="1km")["items"][0]["distance_m"] == 240
+    clock.advance(days=1)
+    assert agent.get("/ask/business", q="hot dog", near=here, within="1km")["items"] == []
+    is_error, listed = mcp_call(site, "list", {"target": "business",
+                                               "where": {"near": "32.527,-117.018", "within": "500m"}})
+    assert not is_error and listed["items"][0]["distance_m"] < 100, "the same search through MCP"
+
+    # Mistakes come back with what to fix.
+    assert http.get("/ask/business", params={"within": "1km"}).json()["error"]["code"] == "bad_filter"
+    assert "within=1km" in http.get("/ask/business", params={"near": here, "within": "1"}).json()["error"]["hint"]
+    is_error, problem = mcp_call(site, "change", {"target": "places", "key": "rio",
+                                                  "set": {"latitude": -117.018, "longitude": 32.5268}})
+    assert is_error and "swapped" in problem["error"]["hint"]
+
+
+def test_near_is_rounded_and_kept_out_of_the_access_log():
+    import logging
+    from aisites import reading
+    from aisites.cli import HideNear
+    assert reading.parse_near("32.531234,-117.044987") == (32.531, -117.045)
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                               ("1.2.3.4", "GET", "/ask/business?q=hot+dog&near=32.531%2C-117.044&within=1km",
+                                "1.1", 200), None)
+    HideNear().filter(record)
+    assert "32.531" not in record.getMessage() and "near=hidden&within=1km" in record.getMessage()
+
+
 # ---------------------------------------------------------------- game catalogue
 
 def test_game_catalogue_regional_prices_and_one_day_discount(tmp_path, clock):

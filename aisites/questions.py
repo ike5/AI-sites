@@ -56,6 +56,9 @@ HOW = [
 ]
 
 
+NEAR_HOW = "near=lat,lng&within=1km: nearest first, with distance_m. Send 3 decimals at most."
+
+
 def _off(value: Any) -> bool:
     return str(value).lower() in ("0", "false", "no", "off")
 
@@ -115,7 +118,8 @@ class _Asker:
             return {"node"}
         if sdef.kind == "Hours":
             return {"date", "key"}
-        return {"q", "key"} | {f.name for f in sdef.fields} | set(self.look.links(sdef, True))
+        near = {"near", "within", "sort"} if reading.locatable(self.look, sdef) else set()
+        return {"q", "key"} | {f.name for f in sdef.fields} | set(self.look.links(sdef, True)) | near
 
     # -- hours and trees
 
@@ -161,8 +165,9 @@ class _Asker:
             if "booking" in sdef.settings:
                 out["book"] = f"{self.base}/bookable/{name}"
             return self.paged(out, name, cursor, limit, {"q": q, **args})
-        found = self.site.list(name, args, None, limit or OPTIONS_PAGE, cursor, None, self.owner, q)
-        if found["total"] == 1 and not cursor:
+        sort = args.pop("sort", None) if "near" in args else None
+        found = self.site.list(name, args, sort, limit or OPTIONS_PAGE, cursor, None, self.owner, q)
+        if found["total"] == 1 and not cursor and "near" not in args:
             return self.site.read_record(name, found["items"][0]["key"], self.owner, self.around(sdef))
         if q or args:
             # Several matches: their short fields, so the answer is often here without another request.
@@ -171,7 +176,7 @@ class _Asker:
                 item["data"] = {k: v for k, v in item["data"].items() if k not in long}
                 if self.links:
                     item["url"] = self.url(name, {"key": item["key"]})
-            return self.paged(found, name, cursor, limit, {"q": q, **args})
+            return self.paged(found, name, cursor, limit, {"q": q, **args, **({"sort": sort} if sort else {})})
         out = {"choose": "key", "total": found["total"], "as_of": found["as_of"],
                "options": [self.option(name, reading.label_of(sdef, v), {"key": v["key"]}) for v in found["items"]]}
         if "next" in found:
@@ -401,6 +406,8 @@ def listing(site: Any, owner: bool = False, base: str = "") -> list:
             entry["takes"] = ["q"] + [f for f in ("product", "place", "region") if sdef.field(f)]
         else:
             entry["takes"] = ["q", "key"]
+        if sdef.type == "collection" and sdef.kind != "Hours" and reading.locatable(look, sdef):
+            entry["takes"] += ["near", "within"]
         if sdef.access == "invite" and not owner and not site._reader_may(sdef.name):
             entry["needs"] = "a key from the site owner"
         rank = ORDER.index(sdef.kind) if sdef.kind in ORDER else len(ORDER) + (sdef.type == "tree")
@@ -417,6 +424,8 @@ def front(site: Any, owner: bool = False, base: str = "") -> dict:
     if len(asks) > MAX_INLINE:
         out["more_questions"] = f"{base}/ask"
     out["how"] = HOW
+    if any("near" in (a.get("takes") or []) for a in asks):
+        out["near"] = NEAR_HOW
     if site.available_actions(None, "")["actions"]:
         out["do"] = f"{base}/actions"
     out["more"] = {"find": f"{base}/find?q=", "map": f"{base}/map", "changes": f"{base}/changes",

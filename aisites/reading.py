@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import unicodedata
 from typing import Any, Optional
@@ -339,6 +340,129 @@ class Reading:
         return self._hours
 
 
+# ---------------------------------------------------------------- distance
+
+EARTH_M = 6_371_000
+UNITS = {"m": 1.0, "km": 1000.0, "mi": 1609.344}
+NEAR_DIGITS = 3   # about 110 m: enough to find what is near, without holding a person's exact position
+NEAR = ("near", "within", "near.via")
+_DISTANCE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(m|km|mi)\s*$", re.IGNORECASE)
+
+
+def coordinates_of(sdef: StructureDef) -> Optional[tuple]:
+    """The names of a structure's latitude and longitude fields, if it has both."""
+    def find(word: str) -> Optional[str]:
+        for f in sdef.fields:
+            if f.type == "number" and not f.many and (f.semantic == f"schema:{word}" or f.name == word):
+                return f.name
+        return None
+    lat, lng = find("latitude"), find("longitude")
+    return (lat, lng) if lat and lng else None
+
+
+def haversine(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Metres between two points on a sphere the size of the Earth."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2)
+    return 2 * EARTH_M * math.asin(min(1.0, math.sqrt(a)))
+
+
+def check_coordinates(lat: Any, lng: Any) -> None:
+    if lat is not None and not (isinstance(lat, (int, float)) and -90 <= lat <= 90):
+        raise SiteError("invalid", f"latitude must be a number from -90 to 90, not {lat!r}.",
+                        "If the latitude looks like a longitude, the two may be swapped.")
+    if lng is not None and not (isinstance(lng, (int, float)) and -180 <= lng <= 180):
+        raise SiteError("invalid", f"longitude must be a number from -180 to 180, not {lng!r}.")
+
+
+def parse_near(raw: Any) -> tuple:
+    """`near=lat,lng` as a point, rounded so a person's exact position is never used or kept."""
+    parts = str(raw).split(",")
+    try:
+        if len(parts) != 2:
+            raise ValueError
+        lat, lng = float(parts[0]), float(parts[1])
+    except ValueError:
+        raise SiteError("bad_filter", f"near must be latitude,longitude in decimal degrees, not '{raw}'.",
+                        "Example: near=32.532,-117.037. Three decimals (about 110 m) are enough.")
+    try:
+        check_coordinates(lat, lng)
+    except SiteError as e:
+        raise SiteError("bad_filter", "near: " + e.message, e.hint)
+    return round(lat, NEAR_DIGITS), round(lng, NEAR_DIGITS)
+
+
+def parse_within(raw: Any) -> float:
+    found = _DISTANCE.match(str(raw))
+    if not found or float(found.group(1)) <= 0:
+        raise SiteError("bad_filter", f"within must be a distance with its unit, not '{raw}'.",
+                        "Examples: within=500m, within=1km, within=2mi.")
+    return float(found.group(1)) * UNITS[found.group(2).lower()]
+
+
+class Locator:
+    """Where each record of a structure is, for one read: its own coordinates, or those of a place it refers to."""
+
+    def __init__(self, look: Reading, sdef: StructureDef, via: Optional[str]):
+        self.look, self.sdef, self.via, self.target = look, sdef, via, None
+        own = coordinates_of(sdef)
+        if own and not via:
+            self.fields = own
+            return
+        found = {}
+        for name, link in look.links(sdef, True).items():
+            if link["how"] == "forward" and link["sdef"].type == "collection":
+                at = coordinates_of(link["sdef"])
+                if at and look._shows(link["sdef"], False, at[0]) and look._shows(link["sdef"], False, at[1]):
+                    found[name] = (link["sdef"], at)
+        if via is not None:
+            if via not in found:
+                raise SiteError("bad_filter", f"near.via: '{via}' does not refer to anything with a location.",
+                                ("It can be: " + ", ".join(sorted(found)) + ".") if found else
+                                f"Nothing '{sdef.name}' refers to has a latitude and longitude.")
+            self.via = via
+        elif len(found) == 1:
+            self.via = next(iter(found))
+        elif found:
+            raise SiteError("bad_filter", f"'{sdef.name}' refers to more than one thing with a location.",
+                            "Name the one to measure to with near.via: " + ", ".join(sorted(found)) + ".")
+        else:
+            raise SiteError("bad_filter", f"'{sdef.name}' has no location to measure from.",
+                            "near works on records with latitude and longitude, or that refer to such a place.")
+        self.target, self.fields = found[self.via]
+
+    def distance(self, view: dict, point: tuple) -> Optional[float]:
+        """Metres from the point to the record, or to the nearest place it refers to. None: no location."""
+        if self.target is None:
+            spots = [view["data"]]
+        else:
+            linked = self.look.views(self.target)
+            spots = [linked[k]["data"] for k in _strings(view["data"].get(self.via)) if k in linked]
+        lat, lng = self.fields
+        found = [haversine(point[0], point[1], d[lat], d[lng]) for d in spots
+                 if isinstance(d.get(lat), (int, float)) and isinstance(d.get(lng), (int, float))]
+        return min(found) if found else None
+
+
+def locatable(look: Reading, sdef: StructureDef) -> bool:
+    """Whether `near` is worth offering on a structure: some record it has, or refers to, has coordinates."""
+    if sdef.type != "collection":
+        return False
+    own = coordinates_of(sdef)
+    targets = [sdef] if own else [link["sdef"] for link in look.links(sdef, True).values()
+                                  if link["how"] == "forward" and link["sdef"].type == "collection"
+                                  and coordinates_of(link["sdef"])]
+    for target in targets:
+        lat, lng = coordinates_of(target)
+        if target is not sdef and not (look._shows(target, False, lat) and look._shows(target, False, lng)):
+            continue
+        if any(isinstance(v["data"].get(lat), (int, float)) and isinstance(v["data"].get(lng), (int, float))
+               for v in look.views(target).values()):
+            return True
+    return False
+
+
 def _leaves(tree: dict) -> int:
     return sum(_leaves(node["next"]) or 1 for node in tree.values())
 
@@ -370,6 +494,10 @@ def table(out: dict, sdef: StructureDef, own: list, dotted: list) -> dict:
     columns = [c for i, c in enumerate(columns) if i not in empty]
     rows = [[v for i, v in enumerate(row) if i not in empty] for row in rows]
     result = {"collection": out["collection"], "columns": columns, "rows": rows}
+    if any("distance_m" in item for item in items):
+        result["columns"] = result["columns"] + ["distance_m"]
+        for row, item in zip(rows, items):
+            row.append(item.get("distance_m"))
     for stamp in ("updated", "live_as_of"):
         values = [item.get(stamp) for item in items]
         if not any(values):
@@ -380,5 +508,5 @@ def table(out: dict, sdef: StructureDef, own: list, dotted: list) -> dict:
             result["columns"] = result["columns"] + [stamp]
             for row, value in zip(rows, values):
                 row.append(value)
-    result.update({k: out[k] for k in ("total", "next", "as_of") if k in out})
+    result.update({k: out[k] for k in ("total", "no_location", "next", "as_of") if k in out})
     return result

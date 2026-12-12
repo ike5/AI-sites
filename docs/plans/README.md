@@ -12,6 +12,7 @@ Platform facts and prices were checked in December 2026. They change, so confirm
 | [account-security.md](account-security.md) | Second factors and recovery once a site is live, and reminders through the owner's AI |
 | [notifications.md](notifications.md) | Email, attention items and webhooks; why the engine sends no push notifications |
 | [ranking.md](ranking.md) | Bayesian rankings that visitors vote on through their AI |
+| [location.md](location.md) | Searching by distance ("hot dog carts within 1 km"), things that move, and a host-wide place index |
 
 ## Suggested order
 
@@ -23,3 +24,4 @@ Platform facts and prices were checked in December 2026. They change, so confirm
 4. **Security once live** ([account-security.md](account-security.md)).
 5. **Webhooks** ([notifications.md](notifications.md)).
 6. **Ranking** ([ranking.md](ranking.md)).
+7. **Location search** ([location.md](location.md)). The single-site part is small and could come earlier.

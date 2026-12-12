@@ -13,7 +13,9 @@ null. The site folder comes from -s/--site, then $AISITES_SITE, then the current
 
 import argparse
 import json
+import logging
 import os
+import re
 import sys
 from importlib import resources
 from typing import Any, Callable, Optional
@@ -414,8 +416,22 @@ def _serve(argv: list) -> int:
         app = create_app(Site(_site_dir(ns.site)))
     # The server must not rewrite the caller's address from forwarded headers by itself: whether to
     # believe them is the site's `trust_proxy` limit, set with `aisites set_limits trust_proxy:=true`.
-    uvicorn.run(app, host=ns.host, port=ns.port, log_level="info", proxy_headers=False)
+    config = uvicorn.Config(app, host=ns.host, port=ns.port, log_level="info", proxy_headers=False)
+    # Logging is set up when the config is made, so the filter is added after it.
+    logging.getLogger("uvicorn.access").addFilter(HideNear())
+    uvicorn.Server(config).run()
     return 0
+
+
+class HideNear(logging.Filter):
+    """Keeps where a person is out of the access log: the value of `near` is never written down."""
+
+    PATTERN = re.compile(r"(?<=[?&]near=)[^&\s]*")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(self.PATTERN.sub("hidden", a) if isinstance(a, str) else a for a in record.args)
+        return True
 
 
 if __name__ == "__main__":

@@ -85,7 +85,22 @@ Add anything the question `takes`. Any field of the question's records also work
 | `field=value`, `field.gte` `.gt` `.lte` `.lt` `.ne` | Filters on a field. Dates accept `today` and `tomorrow` |
 | `field.has=words` | The same word matching, on one text field |
 | `place.city=Madrid` | A filter on a referenced record's field |
+| `near=lat,lng` | Nearest first, each with `distance_m` (rounded to 10 m). Offered where records have coordinates or refer to a place that has them |
+| `within=1km` | With `near`: leave out anything farther. Units `m`, `km`, `mi` |
 | `date=tomorrow` | For hours: a date, `today` or `tomorrow` |
+
+### Searching by distance
+
+The asker's own AI works out where the person is; the site takes only coordinates.
+
+- `near` is rounded to 3 decimals (about 110 m) before it is used, so send no more than that. Its value is never
+  written to the server's access log.
+- A record that has no coordinates itself is measured to the place it refers to (a notice's `place`, a
+  business's `place`). If it refers to more than one thing with a location, name it: `near.via=pickup`.
+- Records with nowhere to measure to are left out and counted in `no_location`, so the list is known to be
+  partial.
+- `near` sorts by distance unless another `sort` is given. `sort=distance` says so explicitly.
+- A position that is scheduled to change (a cart that moves tomorrow) is measured where it is now.
 
 ### Level 3: combining
 
@@ -183,7 +198,7 @@ its fields and where each reference leads, and `GET /collections/{name}` takes t
 |---|---|
 | `with=place,place.hours` | Attach referenced records, up to 3 steps and 5 chains. A collection that refers back is attached by its name, at most 20 records per parent |
 | `fields=price,place.name` | Choose fields, including inside attached records |
-| `sort`, `limit`, `cursor`, `format=table` | Order, paging and compact rows |
+| `sort`, `limit`, `cursor`, `format=table` | Order, paging and compact rows. `format=table` keeps `distance_m` as a column |
 
 `GET /find?q=words` returns up to 10 candidates across the whole site, for when it is unclear where to look.
 

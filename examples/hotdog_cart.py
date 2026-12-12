@@ -1,5 +1,8 @@
 """A street cart in Mexico: where it is for the next two days, and a two-for-one day.
 
+The cart's corner has coordinates, so an assistant can find it by distance:
+    curl 'localhost:8000/ask/business?q=hot+dog&near=32.531,-117.044&within=1km'
+
 The owner never edits files. Their AI calls the same operations through MCP or the admin web API.
 
     python -m examples.hotdog_cart ./sites/cart && aisites serve ./sites/cart
@@ -17,10 +20,14 @@ def build(directory, clock=None):
                                   description="Hot dogs estilo Sonora. Ubicación y promociones del día.",
                                   timezone="America/Tijuana", language="es", currency="MXN", clock=clock)
     site.define("places", kind="Place")
+    site.define("business", kind="Business", refs={"place": "places"})
     site.define("notices", kind="Notice", refs={"place": "places"})
     site.define("menu", kind="Product")
 
-    site["places"].add(id="quinta-cabrillo", name="Esquina de Quinta y Cabrillo", city="Tijuana", country="MX")
+    site["places"].add(id="quinta-cabrillo", name="Esquina de Quinta y Cabrillo", city="Tijuana", country="MX",
+                       latitude=32.5290, longitude=-117.0450)
+    site["business"].add(id="carrito", name="Carrito El Güero", place="quinta-cabrillo",
+                         description="Hot dogs estilo Sonora, de 18:00 a 23:00.")
     site["menu"].add(sku="sonora", name="Hot dog estilo Sonora", price="35.00", price_currency="MXN")
     site["menu"].add(sku="doble", name="Hot dog doble tocino", price="48.00", price_currency="MXN")
 

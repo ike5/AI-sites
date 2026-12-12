@@ -148,7 +148,7 @@ register(
        {"target": _TARGET,
         "where": {"type": "object", "description": 'Filters, e.g. {"region": "MX", "price.lt": 50, '
                                                    '"start.gte": "today", "place.city": "Madrid"}. '
-                                                   'Operators: .gte .gt .lte .lt .ne .has'},
+                                                   'Operators: .gte .gt .lte .lt .ne .has, near, within'},
         "q": {"type": "string", "description": "Words to find in the record or in the names of what it refers to."},
         "with": _WITH,
         "sort": {"type": "string", "description": "Field name, or -field for descending."},
