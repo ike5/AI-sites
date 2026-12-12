@@ -289,6 +289,23 @@ Operator commands take the sites folder as their first argument.
 - **Suspension.** `aisites host suspend ./sites <site>` makes the site answer 403 `suspended` on every route.
   `aisites host unsuspend ./sites <site>` restores it. Only sites created through sign-up can be suspended this way.
 - **Limit per account.** `--sites-per-account` sets how many sites one account may create. Default 3.
+- **Operator API.** Set `AISITES_OPERATOR_TOKEN` to let a separate console read every site's counts and
+  suspend sites, with `Authorization: Bearer <token>`. Without it these routes answer 404.
+
+  | Route | Answers |
+  |---|---|
+  | `GET /operator/sites` | Each site with its account, creation time, suspension and database size |
+  | `GET /operator/accounts/{account}/sites` | The same for one account |
+  | `GET /operator/usage?since=YYYY-MM-DD&until=YYYY-MM-DD` | Per site and day: requests by door, bytes out and in, visitors |
+  | `GET /operator/sites/{name}/analytics?days=30` | What the site's `analytics` operation answers, with a row per day |
+  | `POST /operator/sites/{name}/suspend`, `/unsuspend` | As the commands above |
+
+- **An analytics page for owners.** A host may run a page where owners see their figures, apart from this
+  server. Give its address with `aisites host init --dashboard-url https://...` and a shared secret in
+  `AISITES_DASHBOARD_SECRET`. Owners' assistants then get a `dashboard_link` tool that returns a link valid for
+  5 minutes. The link carries `token=<base64url JSON>.<base64url HMAC-SHA256 of that JSON>`, keyed with the
+  secret. The JSON holds `account`, `site`, `exp` (Unix seconds) and `nonce`. The page must check the
+  signature and expiry, refuse a nonce it has seen, and keep the link out of its own logs.
 
 Files in the sites folder:
 

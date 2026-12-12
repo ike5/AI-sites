@@ -109,8 +109,8 @@ The owner's MCP tool list is kept short. Tools for bookings, message forms, tree
 are listed once the site uses them. Until then, `other` lists them and runs them, and a call that switches a
 feature on says so in `tools_added`. A connected assistant sees new tools the next time it connects. Hiding is
 about how much an assistant reads, not permission: every call is still checked. Measured with
-`python tools/measure.py`: all 41 operations are about 20.8 KB (about 5,200 tokens). The owner of the pharmacy
-example is shown 23 tools, about 13.6 KB (about 3,400 tokens). A pricing role in the game catalogue example is
+`python tools/measure.py`: all 44 operations are about 22.2 KB (about 5,500 tokens). The owner of the pharmacy
+example is shown 24 tools, about 14.2 KB (about 3,600 tokens). A pricing role in the game catalogue example is
 shown 5 tools, about 3.8 KB.
 
 ### Shared meaning

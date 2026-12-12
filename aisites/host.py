@@ -59,6 +59,8 @@ class Host:
                     # A site holds no addresses and no mail settings; the host lends it both.
                     site.mail = lambda to, subject, text, n=name: platform.send_for_site(n, to, subject, text)
                     site.email_fingerprint = platform.fingerprint
+                    if platform.dashboard_available() and platform.account_of_site(name):
+                        site.dashboard_link = lambda n=name: platform.dashboard_link(n)
                 self._apps[name] = create_app(site)
             return self._apps[name]
 

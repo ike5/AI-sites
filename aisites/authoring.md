@@ -48,6 +48,8 @@ hours, staff roles and contacts appear once the site has one of them. Until then
 | Contacts | `set_contacts` | Owner only. `requests`: `off` (default), `invite` or `open`. `purposes`: what a request must choose from. `role`: the role an approved contact gets (default `contact`) |
 | Contacts | `contacts` | Owner only. Lists contacts and waiting requests. `status` narrows to `pending`, `approved` or `blocked` |
 | Contacts | `contact` | Owner only. `action`: `approve`, `block` or `remove`. `role` changes the role; `public_key` replaces a lost key |
+| Analytics | `analytics` | Owner only. How visitors' assistants used the site over `days` (default 30, at most 90): requests by door, visitors per day, top questions and searches, searches that found nothing, distance searches, against the days before. `by_day` adds a row per day |
+| Analytics | `dashboard_link` | Owner only, and only on a host with an analytics page. A one-time sign-in link to that page, valid 5 minutes |
 | Contacts | `invite` | Owner only. Makes a one-use invitation, valid 72 hours unless `hours` says otherwise. Whoever presents it is approved at once |
 | Visitor | `reserve` | Places a hold and lowers `capacity` at once, never below zero. Unconfirmed holds release themselves |
 | Visitor | `book` | Confirms the caller's own hold with the details the owner requires. Returns a payment hand-off if configured |
@@ -232,6 +234,10 @@ built-in kind gives its fields the shared meaning in the feed. The rules are in
   shows again when the scheduled change ends. The capacity field that bookings draw on cannot be scheduled.
 - **Confirm.** If something is still true, `confirm` it. Visitors see when it was last confirmed.
 - **Filters.** Date and time filters accept `today` and `tomorrow`, and ranges: `start.gte=today`.
+- **Analytics.** Visitors' requests are counted per day without anything else being done. Ask `analytics`
+  to see them; your own calls are left out. Searches that found nothing are the quickest way to see what
+  visitors wanted and the site does not say. Counts are kept 400 days, words searched for 90 days, and where
+  a distance search was made from is never kept.
 - **Locations.** Give places `latitude` and `longitude` in decimal degrees, so visitors' AIs can search by
   distance (`near=32.531,-117.044&within=1km`). Records that refer to a place are found through it. Latitude
   must be from -90 to 90 and longitude from -180 to 180. To move something, `schedule` new coordinates.

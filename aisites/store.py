@@ -75,6 +75,14 @@ CREATE TABLE IF NOT EXISTS contact_recoveries (
     expires TEXT NOT NULL, attempts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS usage (
     caller TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (caller, day));
+-- Visitors' use of the site, for its owner (analytics.py).
+CREATE TABLE IF NOT EXISTS traffic (
+    day TEXT NOT NULL, door TEXT NOT NULL, requests INTEGER NOT NULL, bytes_out INTEGER NOT NULL,
+    bytes_in INTEGER NOT NULL, PRIMARY KEY (day, door));
+CREATE TABLE IF NOT EXISTS traffic_visitors (day TEXT NOT NULL, h TEXT NOT NULL, PRIMARY KEY (day, h));
+CREATE TABLE IF NOT EXISTS traffic_asked (
+    day TEXT NOT NULL, kind TEXT NOT NULL, what TEXT NOT NULL, count INTEGER NOT NULL,
+    PRIMARY KEY (day, kind, what));
 CREATE TABLE IF NOT EXISTS bookings (
     id TEXT PRIMARY KEY, collection TEXT NOT NULL, key TEXT NOT NULL, quantity INTEGER NOT NULL,
     status TEXT NOT NULL, caller TEXT NOT NULL, details TEXT NOT NULL DEFAULT '{}', created TEXT NOT NULL,

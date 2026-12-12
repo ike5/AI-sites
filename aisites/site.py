@@ -28,6 +28,7 @@ from .history import History
 from .schema import FieldSpec, StructureDef
 from .store import Store
 from . import hooks, ops as ops_mod
+from . import analytics  # noqa: F401  registers its operations
 from .access import AccessMixin, _hash_key
 from .actions import ActionsMixin
 from .bookings import BookingsMixin
@@ -1299,6 +1300,9 @@ class Site(RedactionMixin, CheckpointMixin, AccessMixin, ActionsMixin, BookingsM
         return Handle(self, name)
 
     def close(self) -> None:
+        tally = getattr(self, "_tally", None)
+        if tally is not None:
+            tally.flush()
         self.store.close()
 
 

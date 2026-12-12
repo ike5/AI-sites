@@ -347,6 +347,8 @@ def _host(argv: list, clock: Optional[Callable], out: Any) -> int:
     i.add_argument("directory")
     i.add_argument("--name", help="what the service is called in emails and pages")
     i.add_argument("--public-url", help="the address people reach it at, e.g. https://sites.example.org")
+    i.add_argument("--dashboard-url", help="where owners' analytics page is run, if there is one; its sign-in "
+                                           "links are signed with AISITES_DASHBOARD_SECRET")
     i.add_argument("--sites-per-account", type=int)
     i.add_argument("--client-metadata-urls", choices=["on", "off"],
                    help="let an assistant identify itself by the address of a document it publishes, which this "
@@ -375,6 +377,7 @@ def _host(argv: list, clock: Optional[Callable], out: Any) -> int:
                            "sender": ns.smtp_sender, "tls": ns.smtp_tls}
         platform = Platform.init(ns.directory, clock, name=ns.name, public_url=ns.public_url,
                                  sites_per_account=ns.sites_per_account, mail=mail_config,
+                                 dashboard_url=ns.dashboard_url,
                                  client_metadata_urls={"on": True, "off": False}.get(ns.client_metadata_urls))
         shown = dict(platform.config)
         note = "Serve it with: aisites serve --sites " + str(ns.directory)

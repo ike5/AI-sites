@@ -6,7 +6,12 @@ Sites have no pages for people, and neither do their owners. Everything is done 
 building a site, changing it, reading it, usage, security reminders, bookings and messages. This continues the
 direction of commit `9def5e9`, which removed the HTML view.
 
-An earlier version of this plan proposed a visitor view and an owner dashboard. Both are dropped.
+An earlier version of this plan proposed a visitor view and an owner dashboard. Both are dropped from the engine.
+
+**Changed (December 2026):** owners may also see their figures on an analytics page. The engine does not serve it.
+It counts visitors' use of each site (the `analytics` operation, which an owner's AI can read at any time) and
+offers the counts to a host's own page through the operator API. The owner reaches that page with a one-time link
+from their AI (`dashboard_link`). See `docs/hosting.md`. Visitors still get no pages.
 
 ## Pages that remain, and why
 

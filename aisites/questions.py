@@ -25,7 +25,7 @@ from urllib.parse import urlencode
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
-from . import crawl, kinds, ops, reading, schema
+from . import analytics, crawl, kinds, ops, reading, schema
 from .errors import SiteError, not_found
 from .schema import StructureDef
 
@@ -338,6 +338,8 @@ def ask(site: Any, qid: str, args: Optional[dict] = None, owner: bool = False, b
     unless, most, fmt = args.pop("unless", None), args.pop("max", None), args.pop("format", None)
     asker = _Asker(site, owner, base, links)
     out = {"question": qid, **asker.answer(str(qid), args, fmt)}
+    if not owner:
+        analytics.note_question(qid, args, out.get("total", 1 if "record" in out else None))
     if "rows" not in out:
         _state_once(out)
     if most is not None:

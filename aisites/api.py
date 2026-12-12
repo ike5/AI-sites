@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
-from . import crawl, ops, questions, reading, schema, timeview
+from . import analytics, crawl, ops, questions, reading, schema, timeview
 from .errors import SiteError
 from .reading import tag_of
 from .site import Site, VERSION
@@ -176,7 +176,9 @@ def create_app(site: Site) -> FastAPI:
     def find(request: Request):
         owner = is_owner(request)
         q = request.query_params
-        return reply(request, site.find(q.get("q"), q.get("limit", 10), owner), owner, "Find")
+        found = site.find(q.get("q"), q.get("limit", 10), owner)
+        analytics.note_search(q.get("q"), found.get("total", 0))
+        return reply(request, found, owner, "Find")
 
     @app.get("/hours")
     def hours_all(request: Request):
@@ -283,6 +285,7 @@ def create_app(site: Site) -> FastAPI:
 
     from .mcp_door import McpHttp
     app.mount("/mcp", McpHttp(site))
+    app.add_middleware(analytics.Counter, site=site)
     app.add_middleware(HeadAsGet)
     return app
 

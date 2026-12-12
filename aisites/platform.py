@@ -14,6 +14,7 @@ instead is handled in `oauth.py`.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -84,7 +85,7 @@ CREATE TABLE IF NOT EXISTS passkey_resets (account TEXT PRIMARY KEY, due TEXT NO
 
 SITE_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{2,62}$")
 RESERVED = {"account", "accounts", "register", "signup", "authorize", "token", "revoke", "sites", "templates", "s", "static", "admin", "api", "www",
-            "mcp", "llms", "well-known", "host", "platform", "help", "support", "login", "signup"}
+            "mcp", "llms", "well-known", "host", "platform", "help", "support", "login", "signup", "operator"}
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 CODE_MINUTES = 10
 CODE_ATTEMPTS = 5
@@ -97,7 +98,16 @@ DEFAULTS = {"name": "AI-sites host", "public_url": "", "sites_per_account": 3, "
             # Let an assistant identify itself by the address of a document it publishes (fetched by this host).
             "client_metadata_urls": True,
             # Let one question be put to every site here at once (host_ask.py).
-            "ask_across_sites": True}
+            "ask_across_sites": True,
+            # Where a separate analytics page for owners lives, if there is one. Its sign-in links are signed
+            # with the secret in the environment variable AISITES_DASHBOARD_SECRET (see dashboard_link).
+            "dashboard_url": ""}
+DASHBOARD_LINK_MINUTES = 5
+DASHBOARD_SECRET = "AISITES_DASHBOARD_SECRET"
+
+
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
 def _sha(text: str) -> str:
@@ -153,6 +163,10 @@ class Platform:
         if not isinstance(config["sites_per_account"], int) or config["sites_per_account"] < 1:
             raise SiteError("invalid", "sites_per_account must be a whole number of at least 1.")
         config["public_url"] = str(config["public_url"]).rstrip("/")
+        config["dashboard_url"] = str(config["dashboard_url"]).rstrip("/")
+        if config["dashboard_url"] and not config["dashboard_url"].startswith(("https://", "http://localhost",
+                                                                             "http://127.0.0.1")):
+            raise SiteError("invalid", "dashboard_url must be an https address.")
         (self.dir / "platform.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
         return config
 
@@ -498,6 +512,37 @@ class Platform:
             site.close()
         return {"name": row["name"], "owner_key": key, **self.site_urls(row["name"]),
                 "note": "The previous owner key no longer works. Keys you issued for roles are unaffected."}
+
+    # ------------------------------------------------------------ owners' analytics page
+
+    def dashboard_available(self) -> bool:
+        return bool(self.config["dashboard_url"] and os.environ.get(DASHBOARD_SECRET))
+
+    def account_of_site(self, name: str) -> Optional[str]:
+        row = self.store.one("SELECT account FROM sites WHERE name=?", (name,))
+        return row["account"] if row else None
+
+    def dashboard_link(self, name: str) -> dict:
+        """A one-time sign-in link to the owner's analytics page, which is run apart from this host.
+
+        The token is base64url(JSON) + "." + base64url(HMAC-SHA256 of that JSON), keyed with the secret
+        both sides share. The JSON holds the account, the site, an expiry in Unix seconds and a nonce the
+        page refuses to accept twice.
+        """
+        account = self.account_of_site(name)
+        secret = os.environ.get(DASHBOARD_SECRET, "")
+        if account is None or not self.dashboard_available():
+            raise SiteError("not_available", "This host has no analytics page for this site.",
+                            "Use `analytics` to read the same figures here.")
+        expires = int(self.now().timestamp()) + DASHBOARD_LINK_MINUTES * 60
+        body = json.dumps({"account": account, "site": name, "exp": expires, "nonce": secrets.token_urlsafe(16)},
+                          separators=(",", ":")).encode()
+        mac = hmac.new(secret.encode(), body, hashlib.sha256).digest()
+        token = _b64(body) + "." + _b64(mac)
+        return {"url": f"{self.config['dashboard_url'].rstrip('/')}/signin?token={token}",
+                "expires": timeview.to_z(datetime.fromtimestamp(expires, timeview.UTC)),
+                "tell_the_person": f"Open this link within {DASHBOARD_LINK_MINUTES} minutes to see your site's "
+                                   "analytics. It works once; ask me for a new one whenever you like."}
 
     # ------------------------------------------------------------ operator
 

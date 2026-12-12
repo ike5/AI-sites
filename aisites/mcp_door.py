@@ -37,7 +37,10 @@ FEATURES = {
     "hours": ("hours",),
     "roles": ("drop_role", "issue_key", "revoke_key", "list_keys"),
     "contacts": ("set_contacts", "contacts", "contact", "invite"),
+    "dashboard": ("dashboard_link",),
 }
+# Features a site cannot take up by itself: the host provides them, so until then they are not offered at all.
+FROM_HOST = ("dashboard",)
 # Rarely wanted while editing, so never listed; `other` still runs it.
 RARE = ("crawl",)
 OTHER = types.Tool(
@@ -63,6 +66,8 @@ def features_in_use(site: Site) -> set:
         used.add("roles")
     if site.contact_settings["requests"] != "off" or site.store.one("SELECT 1 FROM contacts LIMIT 1"):
         used.add("contacts")
+    if getattr(site, "dashboard_link", None) is not None:
+        used.add("dashboard")
     return used
 
 
@@ -71,7 +76,7 @@ def hidden_for(site: Site, principal: ops.Principal) -> list:
     if principal.kind == "role":
         return []
     used = features_in_use(site)
-    return [ops.OPS[name] for feature, names in FEATURES.items() if feature not in used
+    return [ops.OPS[name] for feature, names in FEATURES.items() if feature not in used and feature not in FROM_HOST
             for name in names if name in ops.OPS] + [ops.OPS[name] for name in RARE if name in ops.OPS]
 
 
@@ -84,7 +89,9 @@ def tools_for(site: Site, principal: ops.Principal) -> list:
     if principal.kind == "role":
         granted = {name for g in site.grants_of(principal) for name in g["ops"]} | {"describe"}
         return [op for op in ops.OPS.values() if op.name in granted]
-    hidden = {op.name for op in hidden_for(site, principal)}
+    used = features_in_use(site)
+    hidden = {op.name for op in hidden_for(site, principal)} | {
+        name for feature in FROM_HOST if feature not in used for name in FEATURES[feature]}
     return [op for op in ops.OPS.values() if op.name not in hidden]
 
 

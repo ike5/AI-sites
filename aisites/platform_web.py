@@ -6,9 +6,11 @@ server-rendered, need no JavaScript, and exist as the fallback for people.
 
 import hmac
 import json
+import os
 import re
 import secrets
 from html import escape
+from datetime import date
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlsplit
 
@@ -17,10 +19,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
-from . import crawl, host_ask, templates
+from . import analytics, crawl, host_ask, templates
 from .errors import SiteError
 from .passkeys import RESET_HOURS
 from .platform import SESSION_DAYS, Platform
+
+OPERATOR_TOKEN = "AISITES_OPERATOR_TOKEN"
 from .reading import tag_of
 
 COOKIE = "aisites_session"
@@ -319,6 +323,74 @@ def create_platform_app(platform: Platform, host: Any = None) -> FastAPI:
     async def collect(request: Request, ticket: str):
         out = await run_in_threadpool(platform.collect, ticket, bearer(request))
         return JSONResponse(out, status_code=200 if out["status"] == "confirmed" else 202)
+
+    # ------------------------------------------------------------ operator API
+    # For a separate operator's console and owners' analytics page. Off unless AISITES_OPERATOR_TOKEN is set.
+
+    def operator(request: Request) -> None:
+        want = os.environ.get(OPERATOR_TOKEN, "")
+        if not want:
+            raise HTTPException(404)
+        if not hmac.compare_digest((bearer(request) or "").encode(), want.encode()):
+            raise SiteError("needs_key", "This needs the operator token.", status=401)
+
+    def site_named(name: str) -> Any:
+        app_ = host.app_for(name) if host is not None else None
+        if app_ is None:
+            raise SiteError("not_found", f"There is no site '{name}' here.", status=404)
+        return app_.state.site
+
+    def day_param(value: Optional[str], what: str) -> date:
+        try:
+            return date.fromisoformat(str(value))
+        except ValueError:
+            raise SiteError("invalid", f"`{what}` must be a date, YYYY-MM-DD.")
+
+    def site_entry(name: str) -> dict:
+        row = platform.store.one("SELECT * FROM sites WHERE name=?", (name,))
+        site = site_named(name)
+        return {"name": name, "account": row["account"] if row else None,
+                "created": row["created"] if row else None, "suspended": bool(row and row["suspended"]),
+                "storage_bytes": analytics.storage_bytes(site)}
+
+    @app.get("/operator/sites")
+    def operator_sites(request: Request):
+        operator(request)
+        return JSONResponse({"sites": [site_entry(n) for n in (host.names() if host is not None else [])]})
+
+    @app.get("/operator/accounts/{account}/sites")
+    def operator_account_sites(request: Request, account: str):
+        operator(request)
+        names = [r["name"] for r in platform.store.q("SELECT name FROM sites WHERE account=? ORDER BY name",
+                                                     (account,))]
+        return JSONResponse({"account": account, "sites": [site_entry(n) for n in names]})
+
+    @app.get("/operator/usage")
+    def operator_usage(request: Request, since: Optional[str] = None, until: Optional[str] = None):
+        operator(request)
+        first, last = day_param(since, "since"), day_param(until, "until")
+        if last < first or (last - first).days > 400:
+            raise SiteError("invalid", "`until` must be on or after `since`, and at most 400 days later.")
+        days = []
+        for name in (host.names() if host is not None else []):
+            days += [{"site": name, **row} for row in
+                     analytics.daily(site_named(name), first.isoformat(), last.isoformat())]
+        return JSONResponse({"since": first.isoformat(), "until": last.isoformat(), "days": days})
+
+    @app.get("/operator/sites/{name}/analytics")
+    def operator_analytics(request: Request, name: str, days: int = 30):
+        operator(request)
+        return JSONResponse({"site": name, **analytics.report(site_named(name), days, by_day=True)})
+
+    @app.post("/operator/sites/{name}/suspend")
+    def operator_suspend(request: Request, name: str):
+        operator(request)
+        return JSONResponse(platform.suspend(name, True))
+
+    @app.post("/operator/sites/{name}/unsuspend")
+    def operator_unsuspend(request: Request, name: str):
+        operator(request)
+        return JSONResponse(platform.suspend(name, False))
 
     @app.get("/sites")
     def my_sites(request: Request):
