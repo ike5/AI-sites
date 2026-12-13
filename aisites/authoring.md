@@ -155,6 +155,8 @@ Use a kind when one fits, so other agents know what your fields mean. Add your o
 | `Offer` | A price or stock level per region or place | product, region, place, price, price_currency, stock |
 | `Slot` | Bookable time with capacity | name, start, end, capacity, remaining |
 | `Event` | Calendar entry | title, start, end, timezone, where, with, notes |
+| `Status` | A stage of work, a board column | name, category (`open`, `active`, `done`), order, wip_limit |
+| `Task` | A to-do, card or ticket | title, status, priority (`urgent`, `high`, `normal`, `low`), assignees, start, due, estimate, parent, blocked_by, labels, rank |
 
 `refs` turns a field into a choice: `define offers --kind Offer --ref product=games --ref place=places`.
 
@@ -241,6 +243,24 @@ built-in kind gives its fields the shared meaning in the feed. The rules are in
 - **Locations.** Give places `latitude` and `longitude` in decimal degrees, so visitors' AIs can search by
   distance (`near=32.531,-117.044&within=1km`). Records that refer to a place are found through it. Latitude
   must be from -90 to 90 and longitude from -180 to 180. To move something, `schedule` new coordinates.
+
+## Tracking work
+
+The `todo`, `kanban` and `projects` templates set this up; this is what they rely on. Everything is private.
+
+- **Stages.** A `Status` collection holds the columns. Its `category` (`open`, `active` or `done`) says what a
+  stage means, whatever it is called, so open work is `status.category.ne=done` and a board is `statuses` sorted
+  by `order` with tasks `with=status` sorted by `rank`. Moving a card is `change tasks <key> status=<column>`.
+- **Late work.** `due.lt=today` with `status.category.ne=done`.
+- **Subtasks and dependencies.** `parent` and `blocked_by` refer to the same collection: `--ref parent=tasks`.
+- **Teammates.** Each joins with their own AI by invitation: `set_contacts --requests invite`, then
+  `invite --role member`. Add a `members` record whose key is the new contact's id (`ct_...`). Assign with
+  `assignees=[...]`; a teammate finds their work with `list tasks assignees=<their id>`.
+- **What a teammate's key can read.** A role reads the structures it has grants on, but its reads do not follow
+  references into other private structures. A teammate's AI lists `statuses` first and filters tasks by
+  `status=<key>`; `status.category` and `with=status` are for the owner.
+- **No activity log yet.** Private structures stay out of the public history, so who moved a task and when is in
+  the audit trail (who, which fields), not the values.
 
 ## Recipes
 

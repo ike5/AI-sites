@@ -180,7 +180,7 @@ def test_every_template_makes_a_working_site(hosted):
     platform.configure(sites_per_account=20)
     key = register(http, mailer)
     listed = [t["name"] for t in http.get("/templates").json()["templates"]]
-    assert listed == list(templates.TEMPLATES) and len(listed) == 7
+    assert listed == list(templates.TEMPLATES) and len(listed) == 10
     for name in listed:
         site_name = f"my-{name.replace('_', '-')}"
         r = http.post("/sites", headers=auth(key), json={"name": site_name, "template": name, "title": f"My {name}",
@@ -195,7 +195,7 @@ def test_every_template_makes_a_working_site(hosted):
         site = Site(platform.dir / site_name)
         assert_chain_ok(site)
         site.close()
-    assert len(http.get("/sites", headers=auth(key)).json()["sites"]) == 7
+    assert len(http.get("/sites", headers=auth(key)).json()["sites"]) == 10
 
 
 def test_site_names_limits_and_bad_requests(hosted):
@@ -381,7 +381,7 @@ def test_templates_work_when_self_hosting(tmp_path, clock, capsys):
     assert not (tmp_path / "x").exists()
     capsys.readouterr()
     assert main(["templates"]) == 0
-    assert len(json.loads(capsys.readouterr().out)["templates"]) == 7
+    assert len(json.loads(capsys.readouterr().out)["templates"]) == 10
 
 
 def test_a_plain_sites_folder_is_not_a_hosted_service(tmp_path, clock):

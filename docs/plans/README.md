@@ -13,6 +13,7 @@ Platform facts and prices were checked in December 2026. They change, so confirm
 | [notifications.md](notifications.md) | Email, attention items and webhooks; why the engine sends no push notifications |
 | [ranking.md](ranking.md) | Bayesian rankings that visitors vote on through their AI |
 | [location.md](location.md) | Searching by distance ("hot dog carts within 1 km"), things that move, and a host-wide place index |
+| [work-tracking.md](work-tracking.md) | What the to-do, kanban and team project templates still need: reading through references, a private activity log, "me", notifications |
 
 ## Suggested order
 

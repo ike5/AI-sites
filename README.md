@@ -53,7 +53,9 @@ The whole reader standard is in [`docs/standard.md`](docs/standard.md).
 Python and local MCP work on the site folder directly.
 
 A site can also start from a template: `aisites site create ./school --name "Lincoln" --template school`.
-`aisites templates` lists them.
+`aisites templates` lists them. Three are for tracking work: `todo` (one person), `kanban` (a board for one
+person or a small team) and `projects` (spaces, sprints, subtasks, dependencies and comments for a team, with
+lead, member and viewer roles). See [Tracking work](aisites/authoring.md#tracking-work).
 
 Eight complete example sites are in [`examples/`](examples): a school, a street cart, a game catalogue
 with regional prices and a one-day discount, a pharmacy chain with stock per branch, a private
@@ -117,7 +119,7 @@ shown 5 tools, about 3.8 KB.
 
 Built-in kinds give fields the same meaning on every site, following schema.org, so an agent can compare
 prices or hours across sites: `Business`, `Place`, `Hours`, `Closure`, `Notice`, `Page`, `Product`,
-`Offer`, `Slot`, `Event`. Add your own fields to a kind, or define fully custom structures.
+`Offer`, `Slot`, `Event`, `Status`, `Task`. Add your own fields to a kind, or define fully custom structures.
 
 ### Field policies and access
 

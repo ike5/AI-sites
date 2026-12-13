@@ -3,7 +3,9 @@
 A template is data: a name, a title, a description and an ordered list of steps. A step is
 `[operation name, arguments]` with plain JSON values, and `apply` runs each one through the same
 operation table a site owner uses (`ops.run` as LOCAL), so a template can do nothing the owner could
-not do by hand. Templates never issue keys, change site settings or run maintenance operations.
+not do by hand. Templates never issue keys or invitations, change site settings (`configure`,
+`set_limits`) or run maintenance operations. A team template may set contact requests to `invite`, so
+teammates can join, but only with an invitation the owner makes later.
 
 Placeholders. Sample content must not go stale, so a template holds no calendar dates. Inside any
 string in a step's arguments, `{date}` is replaced by today's date and `{date+N}` by the date N days
@@ -59,6 +61,60 @@ def _sittings() -> list:
                     "start": f"{day}T{at}", "place": "main", "seats": seats,
                     "capacity": count, "remaining": count}))
     return steps
+
+
+def _statuses(*rows: tuple) -> list:
+    """Board columns, left to right: (id, name, category[, wip_limit])."""
+    steps = [_step("define", target="statuses", kind="Status", access="private",
+                   description="The stages a task moves through, left to right by `order`.")]
+    for n, (key, name, category, *wip) in enumerate(rows, 1):
+        steps.append(_step("add", target="statuses", data={"id": key, "name": name, "category": category,
+                                                           "order": n, **({"wip_limit": wip[0]} if wip else {})}))
+    return steps
+
+
+def _tasks(*rows: dict) -> list:
+    return [_step("add", target="tasks", data=row) for row in rows]
+
+
+def _how(mine: bool) -> str:
+    """How to read a task collection as a list, a board or a personal queue: added to its description."""
+    return ("Open: `status.category.ne=done`, sorted by `due`. Overdue: add `due.lt=today`. Board: list "
+            "`statuses` by `order`, then tasks `with=status` sorted by `rank`."
+            + (" Mine: `assignees=<my member key>`. Teammates' keys do not follow references, so they read "
+               "`statuses` first and filter by `status=<key>`." if mine else ""))
+
+
+_TEAM_NOTE = ("Teammates join with their own AI: the owner runs `invite` with role `member`, and the "
+              "teammate's AI presents the code to become a contact. The owner then adds a `members` record "
+              "whose key is that contact's id (`ct_...`), so the teammate can find their own work with "
+              "`list tasks assignees=<their id>`.")
+
+
+_MEMBERS = [
+    _step("define", target="members", access="private",
+          description="The people tasks can be assigned to. " + _TEAM_NOTE,
+          fields=["name!:string", "title:string", "email:string:private"]),
+    _step("add", target="members", data={"id": "you", "name": "You (sample)", "title": "Owner"}),
+]
+
+_READ = ["get", "list", "describe"]
+_WRITE = ["get", "list", "describe", "add", "change"]
+
+
+def _roles(member_ops: dict, extra_roles: tuple = ()) -> list:
+    """The roles teammates get, and invitations as the only way in."""
+    return [
+        _step("set_role", role="member",
+              grants=[{"target": t, "ops": o} for t, o in member_ops.items()],
+              description="A teammate's AI: read the board, add and move tasks. Cannot delete or change "
+                          "roles."),
+        _step("set_role", role="viewer",
+              grants=[{"target": t, "ops": _READ} for t in member_ops],
+              description="Read everything, change nothing: stakeholders and clients."),
+        *extra_roles,
+        _step("set_contacts", requests="invite", role="member"),
+    ]
 
 
 TEMPLATES: dict = {
@@ -178,6 +234,110 @@ TEMPLATES: dict = {
         "description": "A calendar only you and your AI can see. It starts empty.",
         "good_for": "personal schedules, private planning",
         "steps": [_step("define", target="calendar", kind="Event", access="private")],
+    },
+    "todo": {
+        "name": "todo", "title": "To-do list",
+        "description": "A private to-do list for one person: tasks in lists, with due dates, priorities and "
+                       "subtasks. Ask your AI what is open, what is overdue, or to tick something off.",
+        "good_for": "personal to-dos, errands, small projects of your own",
+        "steps": [
+            *_statuses(("todo", "To do", "open"), ("doing", "Doing", "active"), ("done", "Done", "done")),
+            _step("define", target="lists", access="private", description="Lists that group tasks.",
+                  fields=["name!:string"]),
+            _step("add", target="lists", data={"id": "inbox", "name": "Inbox"}),
+            _step("add", target="lists", data={"id": "home", "name": "Home (sample)"}),
+            _step("define", target="tasks", kind="Task", access="private", fields=["list:string"],
+                  description="Things to do, each in a list. " + _how(mine=False),
+                  refs={"status": "statuses", "list": "lists", "parent": "tasks", "blocked_by": "tasks"}),
+            *_tasks(
+                {"id": "try-asking", "title": "Ask your AI what is due this week (sample)", "status": "todo",
+                 "list": "inbox", "priority": "normal", "due": "{date+2}"},
+                {"id": "weekend", "title": "Plan the weekend (sample)", "status": "doing", "list": "home",
+                 "priority": "high", "due": "{date+4}"},
+                {"id": "book-table", "title": "Book a table for Saturday (sample)", "status": "todo",
+                 "list": "home", "parent": "weekend", "due": "{date+3}"},
+                {"id": "set-up", "title": "Set up this list (sample)", "status": "done", "list": "inbox"},
+            ),
+        ],
+    },
+    "kanban": {
+        "name": "kanban", "title": "Kanban board",
+        "description": "A private board of cards moving through columns, for you alone or a small team. "
+                       "Columns have work-in-progress limits; teammates join by invitation.",
+        "good_for": "a team's or one person's flow of work, support queues, content pipelines",
+        "steps": [
+            *_statuses(("backlog", "Backlog", "open"), ("todo", "To do", "open"),
+                       ("doing", "In progress", "active", 3), ("review", "Review", "active", 2),
+                       ("done", "Done", "done")),
+            *_MEMBERS,
+            _step("define", target="tasks", kind="Task", access="private",
+                  description="Cards on the board. Move one by changing its `status`; order a column by `rank`. "
+                              + _how(mine=True),
+                  refs={"status": "statuses", "assignees": "members", "parent": "tasks", "blocked_by": "tasks"}),
+            *_tasks(
+                {"id": "card-1", "title": "Write down what the board is for (sample)", "status": "done",
+                 "assignees": ["you"], "rank": 1},
+                {"id": "card-2", "title": "Invite a teammate (sample)", "status": "doing", "assignees": ["you"],
+                 "priority": "high", "due": "{date+1}", "rank": 1},
+                {"id": "card-3", "title": "Review the columns (sample)", "status": "todo", "priority": "normal",
+                 "due": "{date+5}", "rank": 1},
+                {"id": "card-4", "title": "An idea for later (sample)", "status": "backlog", "priority": "low",
+                 "labels": ["idea"], "rank": 1},
+            ),
+            *_roles({"tasks": _WRITE, "statuses": _READ, "members": _READ}),
+        ],
+    },
+    "projects": {
+        "name": "projects", "title": "Team projects and sprints",
+        "description": "Project management for a team: spaces and projects in a tree, tasks with statuses, "
+                       "assignees, priorities, subtasks, dependencies and estimates, sprints, and comments. "
+                       "Roles for leads, members and viewers; teammates join by invitation.",
+        "good_for": "software teams, agencies, anyone replacing an issue tracker or project tool",
+        "steps": [
+            _step("define", target="spaces", type="tree",
+                  description="Where work lives: a space for each team, with folders and projects inside.",
+                  access="private"),
+            _step("add", target="spaces", data={"id": "team", "label": "Your team (sample)"}),
+            _step("add", target="spaces", data={"id": "product", "label": "Product (sample)"}, parent="team"),
+            _step("add", target="spaces", data={"id": "launch", "label": "Launch (sample)"}, parent="product"),
+            *_statuses(("backlog", "Backlog", "open"), ("todo", "To do", "open"),
+                       ("in_progress", "In progress", "active", 5), ("review", "In review", "active"),
+                       ("done", "Done", "done"), ("wont_do", "Won't do", "done")),
+            *_MEMBERS,
+            _step("define", target="sprints", access="private", description="Fixed periods of planned work.",
+                  fields=["name!:string", "start!:date", "end!:date", "goal:text"]),
+            _step("add", target="sprints", data={"id": "sprint-1", "name": "Sprint 1 (sample)", "start": "{date}",
+                                                 "end": "{date+13}", "goal": "Replace with this sprint's goal."}),
+            _step("define", target="tasks", kind="Task", access="private", fields=["space:string", "sprint:string"],
+                  description="Work items: tasks, bugs and stories. A subtask names its `parent`. A sprint: "
+                              "`sprint=<key>`. " + _how(mine=True),
+                  refs={"status": "statuses", "space": "spaces", "sprint": "sprints", "assignees": "members",
+                        "parent": "tasks", "blocked_by": "tasks"}),
+            *_tasks(
+                {"id": "PRJ-1", "title": "Agree the launch scope (sample)", "status": "done", "space": "launch",
+                 "sprint": "sprint-1", "assignees": ["you"], "priority": "high", "estimate": 2},
+                {"id": "PRJ-2", "title": "Build the sign-up flow (sample)", "status": "in_progress",
+                 "space": "launch", "sprint": "sprint-1", "assignees": ["you"], "priority": "high",
+                 "start": "{date}", "due": "{date+7}", "estimate": 16, "labels": ["feature"], "rank": 1},
+                {"id": "PRJ-3", "title": "Write the sign-up emails (sample)", "status": "todo", "space": "launch",
+                 "sprint": "sprint-1", "parent": "PRJ-2", "due": "{date+6}", "estimate": 3, "rank": 2},
+                {"id": "PRJ-4", "title": "Announce the launch (sample)", "status": "backlog", "space": "product",
+                 "blocked_by": ["PRJ-2"], "priority": "normal", "due": "{date+14}", "labels": ["marketing"]},
+            ),
+            _step("define", target="comments", access="private", description="Discussion on a task, oldest first.",
+                  fields=["task!:string", "author:string", "body!:text", "at:datetime"],
+                  refs={"task": "tasks", "author": "members"}),
+            _step("add", target="comments", data={"task": "PRJ-2", "author": "you", "at": "{date}T09:00",
+                                                   "body": "Sample comment: replace with a real update."}),
+            *_roles({"tasks": _WRITE, "comments": _WRITE, "sprints": _READ, "spaces": _READ,
+                     "statuses": _READ, "members": _READ},
+                    extra_roles=(_step("set_role", role="lead", grants=[
+                        *({"target": t, "ops": _WRITE + ["remove", "schedule", "unschedule"]}
+                          for t in ("tasks", "comments", "sprints", "statuses", "members")),
+                        {"target": "spaces", "ops": _WRITE + ["remove", "move"]}],
+                        description="A team lead's AI: plan sprints, shape the spaces and columns, delete "
+                                    "work, manage members. Cannot change roles or keys."),)),
+        ],
     },
 }
 
