@@ -81,21 +81,21 @@ def _how(mine: bool) -> str:
     """How to read a task collection as a list, a board or a personal queue: added to its description."""
     return ("Open: `status.category.ne=done`, sorted by `due`. Overdue: add `due.lt=today`. Board: list "
             "`statuses` by `order`, then tasks `with=status` sorted by `rank`."
-            + (" Mine: `assignees=<my member key>`. Teammates' keys do not follow references, so they read "
-               "`statuses` first and filter by `status=<key>`." if mine else ""))
+            + (" Mine: `assignees=<my member key>`." if mine else ""))
 
 
-_TEAM_NOTE = ("Teammates join with their own AI: the owner runs `invite` with role `member`, and the "
-              "teammate's AI presents the code to become a contact. The owner then adds a `members` record "
-              "whose key is that contact's id (`ct_...`), so the teammate can find their own work with "
-              "`list tasks assignees=<their id>`.")
+_TEAM_NOTE = ("A member's key is the id the audit trail records for them: `owner` is the site owner, so give "
+              "that record the owner's own name. Teammates join with their own AI: the owner runs `invite` "
+              "with role `member`, and the teammate's AI presents the code to become a contact. The owner "
+              "then adds a `members` record whose key is that contact's id (`ct_...`), so the teammate finds "
+              "their own work with `list tasks assignees=<their id>`.")
 
 
 _MEMBERS = [
     _step("define", target="members", access="private",
           description="The people tasks can be assigned to. " + _TEAM_NOTE,
           fields=["name!:string", "title:string", "email:string:private"]),
-    _step("add", target="members", data={"id": "you", "name": "You (sample)", "title": "Owner"}),
+    _step("add", target="members", data={"id": "owner", "name": "Owner", "title": "Owner"}),
 ]
 
 _READ = ["get", "list", "describe"]
@@ -276,8 +276,8 @@ TEMPLATES: dict = {
                   refs={"status": "statuses", "assignees": "members", "parent": "tasks", "blocked_by": "tasks"}),
             *_tasks(
                 {"id": "card-1", "title": "Write down what the board is for (sample)", "status": "done",
-                 "assignees": ["you"], "rank": 1},
-                {"id": "card-2", "title": "Invite a teammate (sample)", "status": "doing", "assignees": ["you"],
+                 "assignees": ["owner"], "rank": 1},
+                {"id": "card-2", "title": "Invite a teammate (sample)", "status": "doing", "assignees": ["owner"],
                  "priority": "high", "due": "{date+1}", "rank": 1},
                 {"id": "card-3", "title": "Review the columns (sample)", "status": "todo", "priority": "normal",
                  "due": "{date+5}", "rank": 1},
@@ -315,9 +315,9 @@ TEMPLATES: dict = {
                         "parent": "tasks", "blocked_by": "tasks"}),
             *_tasks(
                 {"id": "PRJ-1", "title": "Agree the launch scope (sample)", "status": "done", "space": "launch",
-                 "sprint": "sprint-1", "assignees": ["you"], "priority": "high", "estimate": 2},
+                 "sprint": "sprint-1", "assignees": ["owner"], "priority": "high", "estimate": 2},
                 {"id": "PRJ-2", "title": "Build the sign-up flow (sample)", "status": "in_progress",
-                 "space": "launch", "sprint": "sprint-1", "assignees": ["you"], "priority": "high",
+                 "space": "launch", "sprint": "sprint-1", "assignees": ["owner"], "priority": "high",
                  "start": "{date}", "due": "{date+7}", "estimate": 16, "labels": ["feature"], "rank": 1},
                 {"id": "PRJ-3", "title": "Write the sign-up emails (sample)", "status": "todo", "space": "launch",
                  "sprint": "sprint-1", "parent": "PRJ-2", "due": "{date+6}", "estimate": 3, "rank": 2},
@@ -327,7 +327,7 @@ TEMPLATES: dict = {
             _step("define", target="comments", access="private", description="Discussion on a task, oldest first.",
                   fields=["task!:string", "author:string", "body!:text", "at:datetime"],
                   refs={"task": "tasks", "author": "members"}),
-            _step("add", target="comments", data={"task": "PRJ-2", "author": "you", "at": "{date}T09:00",
+            _step("add", target="comments", data={"task": "PRJ-2", "author": "owner", "at": "{date}T09:00",
                                                    "body": "Sample comment: replace with a real update."}),
             *_roles({"tasks": _WRITE, "comments": _WRITE, "sprints": _READ, "spaces": _READ,
                      "statuses": _READ, "members": _READ},

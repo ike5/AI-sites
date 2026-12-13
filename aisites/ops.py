@@ -291,8 +291,13 @@ def _run(site: Site, principal: Principal, spec: Op, args: Optional[dict]) -> An
     if identity.is_contact(principal):
         hidden = identity.outsider(site, principal, op, args, hidden)
         args = identity.own_only(site, principal, op, args)
-    with site.viewing(args.get("target"), hidden):
-        result = spec.fn(site, **args)
+    previous = getattr(site._viewer, "reader", None)
+    site.set_reader(principal)  # so a read can follow references into what this role may read
+    try:
+        with site.viewing(args.get("target"), hidden):
+            result = spec.fn(site, **args)
+    finally:
+        site.set_reader(previous)
     return _hide(op, result, hidden)
 
 

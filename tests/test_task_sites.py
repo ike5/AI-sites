@@ -81,7 +81,7 @@ def test_kanban_reads_as_a_board(made):
         "card-1": "done", "card-2": "active", "card-3": "open", "card-4": "open"}
     run(site, "change", target="tasks", key="card-3", set={"status": "doing"})   # moving a card
     assert keys(run(site, "list", target="tasks", where={"status": "doing"}, sort="id")) == ["card-2", "card-3"]
-    assert keys(run(site, "list", target="tasks", where={"assignees": "you"}, sort="id")) == ["card-1", "card-2"]
+    assert keys(run(site, "list", target="tasks", where={"assignees": "owner"}, sort="id")) == ["card-1", "card-2"]
 
 
 # ---------------------------------------------------------------- a team
@@ -104,13 +104,11 @@ def team(made, clock):
 def test_a_teammate_finds_and_moves_their_own_work(team):
     site, _, http, call, me = team
     run(site, "change", target="tasks", key="PRJ-3", set={"assignees": [me]})
-    # A role's read does not follow references into other private structures, so a teammate's AI reads the
-    # columns first and filters by their keys.
-    assert call("list", "tasks", {"where": {"status.category.ne": "done"}}).status_code == 400
-    columns = call("list", "statuses", {"sort": "order"}).json()["items"]
-    finished = {c["key"] for c in columns if c["data"]["category"] == "done"}
-    mine = call("list", "tasks", {"where": {"assignees": me}}).json()
-    assert [i["key"] for i in mine["items"] if i["data"]["status"] not in finished] == ["PRJ-3"]
+    mine = call("list", "tasks", {"where": {"assignees": me, "status.category.ne": "done"}}).json()
+    assert keys(mine) == ["PRJ-3"]
+    board = call("list", "tasks", {"sort": "rank", "with": ["status", "assignees"]}).json()["items"]
+    assert {i["key"]: i["with"]["status"]["data"]["name"] for i in board}["PRJ-3"] == "To do"
+    assert all("email" not in m["data"] for i in board for m in i["with"]["assignees"]), "private fields stay out"
     assert call("change", "tasks", {"key": "PRJ-3", "set": {"status": "in_progress"}}).status_code == 200
     added = call("add", "tasks", {"data": {"id": "PRJ-5", "title": "Fix the typo", "status": "todo",
                                            "assignees": [me], "space": "launch"}})
@@ -150,3 +148,61 @@ def test_projects_tracks_sprints_dependencies_and_subtasks(made):
     assert blocked["with"]["blocked_by"][0]["data"]["status"] == "in_progress", "still blocked"
     assert keys(run(site, "list", target="tasks", where={"parent": "PRJ-2"})) == ["PRJ-3"]
     assert code(run, site, "remove", target="tasks", key="PRJ-2") != "", "a task with comments stays"
+
+
+def test_the_owner_is_the_first_member(made):
+    site, _ = made
+    apply(site, "projects")
+    owner = site.get("members", "owner")["data"]
+    assert owner["name"] == "Owner" and "sample" not in owner["name"].lower()
+    assert keys(run(site, "list", target="tasks", where={"assignees": "owner"}, sort="id")) == ["PRJ-1", "PRJ-2"]
+
+
+# ---------------------------------------------------------------- what a role's read may follow
+
+@pytest.fixture
+def office(made):
+    """Private tasks linked to private people and to an owned collection, and a role per question."""
+    site, owner = made
+    run(site, "define", target="people", access="private", fields=["name", "phone::private"])
+    run(site, "define", target="notes", access="private", fields=["contact", "text"],
+        settings={"owned": {"field": "contact"}})
+    run(site, "define", target="jobs", access="private", fields=["title", "who", "note"],
+        refs={"who": "people", "note": "notes"})
+    run(site, "add", target="people", data={"id": "ana", "name": "Ana", "phone": "555"})
+    run(site, "add", target="notes", data={"id": "n1", "contact": "ct_x", "text": "secret"})
+    run(site, "add", target="jobs", data={"id": "j1", "title": "Paint", "who": "ana", "note": "n1"})
+    run(site, "set_role", role="both", grants=[{"target": "jobs", "ops": ["list"]},
+                                               {"target": "people", "ops": ["get"]},
+                                               {"target": "notes", "ops": ["list"]}])
+    run(site, "set_role", role="jobs_only", grants=[{"target": "jobs", "ops": ["list"]}])
+    http = client(site)
+    head = {r: auth(run(site, "issue_key", role=r)["secret"]) for r in ("both", "jobs_only")}
+    return lambda role, body: http.post("/admin/jobs/list", json=body, headers=head[role])  # noqa: E731
+
+
+def test_a_role_follows_only_into_what_it_may_read(office):
+    read = office
+    found = read("both", {"where": {"who.name": "Ana"}, "with": ["who"]}).json()
+    assert keys(found) == ["j1"] and found["items"][0]["with"]["who"]["data"] == {"id": "ana", "name": "Ana"}, \
+        "followed, without the private phone"
+    assert read("both", {"where": {"who.phone": "555"}}).status_code == 400, "a private field is not a filter"
+    assert read("jobs_only", {"where": {"who.name": "Ana"}}).status_code == 400
+    assert read("jobs_only", {"with": ["who"]}).status_code == 400
+
+
+def test_records_that_belong_to_contacts_are_never_followed(office):
+    read = office
+    assert read("both", {"with": ["note"]}).status_code == 400
+    assert read("both", {"where": {"note.text": "secret"}}).status_code == 400
+
+
+def test_the_same_through_mcp(made):
+    site, _ = made
+    apply(site, "kanban")
+    key = run(site, "issue_key", role="member")["secret"]
+    reader = site.resolve(key)
+    got = ops.run(site, reader, "list", {"target": "tasks", "where": {"status.category": "active"},
+                                         "with": ["status"]})
+    assert keys(got) == ["card-2"] and got["items"][0]["with"]["status"]["data"]["name"] == "In progress"
+    assert getattr(site._viewer, "reader", None) is None, "the reader is not left behind on the thread"

@@ -115,7 +115,8 @@ class Reading:
     def __init__(self, site: Any, owner: bool):
         self.site, self.owner = site, owner
         # Someone working under a role has grants on named structures only, so what is linked to the
-        # structure they asked about is shown to them as it would be to a visitor.
+        # structure they asked about is shown to them as it would be to a visitor: only public structures and
+        # the ones their role may read (`may_follow`), and without private fields.
         self.full = owner and getattr(site._viewer, "limit", None) is None
         self.now_dt, self.now = site.now(), site.now_z()
         self.defs = site._defs()
@@ -130,6 +131,17 @@ class Reading:
             return False
         return (self.full or sdef.access == "public"
                 or (sdef.access == "invite" and self.site._reader_may(sdef.name)))
+
+    def may_follow(self, sdef: Optional[StructureDef]) -> bool:
+        """Whether a reference may be followed into `sdef`: what this reader may read, and, for someone working
+        under a role, any structure the role may `get` or `list` itself. Those records are shown in the visitor
+        view, so private fields stay out. A structure whose records each belong to one contact is never
+        reached this way, because the link would skip the check that shows a contact only its own."""
+        if self.may_read(sdef):
+            return True
+        if sdef is None or sdef.type == "form" or "owned" in sdef.settings:
+            return False
+        return self.site._reader_may(sdef.name, "list") or self.site._reader_may(sdef.name, "get")
 
     def hidden(self, sdef: StructureDef, root: bool) -> frozenset:
         return self.site._hidden_from(sdef, self.owner if root else self.full)
@@ -153,10 +165,10 @@ class Reading:
             if f.choices and f.name not in hide:
                 ttype, tname = next(iter(f.choices.items()))
                 target = self.defs.get(tname)
-                if self.may_read(target):
+                if self.may_follow(target):
                     out[f.name] = {"how": "forward", "sdef": target, "many": f.many}
         for other in self.defs.values():
-            if other.type != "collection" or other.name in out or not self.may_read(other):
+            if other.type != "collection" or other.name in out or not self.may_follow(other):
                 continue
             private = self.site._hidden_from(other, self.full)
             via = [f.name for f in other.fields

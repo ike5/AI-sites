@@ -121,6 +121,9 @@ on it:
   fields, and `unschedule` only if the scheduled change sets only those fields. `remove` and `move` are
   refused, because they affect the whole record.
 - A role does not see private fields unless its grant has no field limit or lists the private field.
+- A role's read follows a reference (`with=`, or a filter such as `status.category`) into another structure only if
+  that structure is public or the role may `get` or `list` it, and shows those records without private fields. It
+  never follows into a collection marked `owned`.
 - A role's change takes effect immediately. There is no approval step.
 - Every change, successful or refused, is audited privately: who, role, operation, target, key, field names
   and outcome, never values. Calling `Site` methods directly from Python is not audited; only calls through
@@ -253,12 +256,12 @@ The `todo`, `kanban` and `projects` templates set this up; this is what they rel
   by `order` with tasks `with=status` sorted by `rank`. Moving a card is `change tasks <key> status=<column>`.
 - **Late work.** `due.lt=today` with `status.category.ne=done`.
 - **Subtasks and dependencies.** `parent` and `blocked_by` refer to the same collection: `--ref parent=tasks`.
-- **Teammates.** Each joins with their own AI by invitation: `set_contacts --requests invite`, then
-  `invite --role member`. Add a `members` record whose key is the new contact's id (`ct_...`). Assign with
+- **Teammates.** The owner is the member `owner`, the id the audit trail records for them. Each teammate joins with
+  their own AI by invitation: `set_contacts --requests invite`, then `invite --role member`. Add a `members` record
+  whose key is the new contact's id (`ct_...`). Assign with
   `assignees=[...]`; a teammate finds their work with `list tasks assignees=<their id>`.
-- **What a teammate's key can read.** A role reads the structures it has grants on, but its reads do not follow
-  references into other private structures. A teammate's AI lists `statuses` first and filters tasks by
-  `status=<key>`; `status.category` and `with=status` are for the owner.
+- **What a teammate's key can read.** Every column, member and comment its role may `get` or `list`, and through
+  references too: a teammate's AI can filter `status.category.ne=done` and ask `with=status,assignees`.
 - **No activity log yet.** Private structures stay out of the public history, so who moved a task and when is in
   the audit trail (who, which fields), not the values.
 
