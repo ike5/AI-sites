@@ -95,7 +95,7 @@ def _op_parser(op: ops.Op) -> argparse.ArgumentParser:
 
 
 def _op_args(op: ops.Op, argv: list) -> tuple:
-    ns = vars(_op_parser(op).parse_args(argv))
+    ns = vars(_op_parser(op).parse_intermixed_args(argv))
     site_dir = ns.pop("site", None)
     pairs = ns.pop("pairs", None) or []
     raw_json = ns.pop("json", None)

@@ -159,6 +159,37 @@ KINDS: Dict[str, dict] = {
             _f("notes", "text", semantic="schema:description"),
         ],
     },
+    "Status": {
+        "semantic": "schema:ActionStatusType", "key": "id",
+        "description": "A stage a task can be in: a column on a board. `category` says what the stage means, so "
+                       "any agent can tell open work from finished work whatever the stages are called.",
+        "fields": [
+            _f("name", required=True, semantic="schema:name"),
+            _f("category", required=True, default="open",
+               description="open (not started), active (being worked on) or done (finished or closed)."),
+            _f("order", "number", description="Position on the board, left to right; lower comes first."),
+            _f("wip_limit", "integer", description="Most tasks this stage should hold at once. Advisory."),
+        ],
+    },
+    "Task": {
+        "semantic": "schema:Action", "key": "id",
+        "description": "A piece of work: a to-do, a card on a board, a ticket. Its stage is a Status record.",
+        "fields": [
+            _f("title", required=True, semantic="schema:name"),
+            _f("description", "text", semantic="schema:description"),
+            _f("status", semantic="schema:actionStatus",
+               description="Key of a status record. Open work: filter `status.category.ne=done`."),
+            _f("priority", description="urgent, high, normal or low."),
+            _f("assignees", many=True, semantic="schema:agent", description="Keys of the people working on it."),
+            _f("start", "date", semantic="schema:startTime", description="When work is planned to start."),
+            _f("due", "date", description="When it must be finished. Overdue: `due.lt=today`."),
+            _f("estimate", "number", description="Estimated effort in hours."),
+            _f("parent", description="Key of the task this is a subtask of."),
+            _f("blocked_by", many=True, description="Keys of tasks that must be done before this one can be."),
+            _f("labels", many=True, semantic="schema:keywords"),
+            _f("rank", "number", description="Order within its status; lower comes first."),
+        ],
+    },
 }
 
 
@@ -185,6 +216,28 @@ def _check_span(start: str, end: str) -> Callable[[dict], None]:
     return check
 
 
+CATEGORIES = ("open", "active", "done")
+PRIORITIES = ("urgent", "high", "normal", "low")
+
+
+def _one_of(data: dict, name: str, allowed: tuple) -> None:
+    if data.get(name) is not None and data[name] not in allowed:
+        raise SiteError("invalid", f"'{data[name]}' is not a {name}.", f"Use one of: {', '.join(allowed)}.")
+
+
+def _check_status(data: dict) -> None:
+    _one_of(data, "category", CATEGORIES)
+
+
+def _check_task(data: dict) -> None:
+    _one_of(data, "priority", PRIORITIES)
+    if data.get("start") and data.get("due") and data["due"] < data["start"]:
+        raise SiteError("invalid", "due is before start.")
+    key = data.get("id")
+    if key is not None and (data.get("parent") == key or key in (data.get("blocked_by") or [])):
+        raise SiteError("invalid", "A task cannot be its own parent or block itself.")
+
+
 # Extra checks a kind applies to a record after ordinary field validation.
 VALIDATORS: Dict[str, Callable[[dict], Any]] = {
     "Hours": _check_hours,
@@ -193,6 +246,8 @@ VALIDATORS: Dict[str, Callable[[dict], Any]] = {
     "Event": _check_span("start", "end"),
     "Notice": _check_span("valid_from", "valid_until"),
     "Offer": _check_span("valid_from", "valid_until"),
+    "Status": _check_status,
+    "Task": _check_task,
 }
 
 

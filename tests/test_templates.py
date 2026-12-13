@@ -9,7 +9,8 @@ from aisites import Site, SiteError, templates
 from aisites.templates import TEMPLATES, apply, describe
 from tests.util import assert_chain_ok, auth, client
 
-NAMES = ["blank", "school", "notice_board", "shop", "restaurant", "contact", "calendar"]
+NAMES = ["blank", "school", "notice_board", "shop", "restaurant", "contact", "calendar", "todo", "kanban",
+         "projects"]
 
 
 def raises(code, fn, *args):

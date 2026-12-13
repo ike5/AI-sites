@@ -270,6 +270,9 @@ An account key cannot see or re-key another account's sites; they look absent. A
 | `restaurant` | Restaurant with bookable tables | places, tables, hours |
 | `contact` | Contact form | contact (a form, with `customers` and `inbox` roles) |
 | `calendar` | Private calendar | calendar |
+| `todo` | To-do list | statuses, lists, tasks |
+| `kanban` | Kanban board | statuses, members, tasks (with `member` and `viewer` roles) |
+| `projects` | Team projects and sprints | spaces, statuses, members, sprints, tasks, comments (with `lead`, `member` and `viewer` roles) |
 
 A template is a list of ordinary operations, so it can do nothing an owner could not do by hand. Sample content
 uses dates relative to the day the site is created.
